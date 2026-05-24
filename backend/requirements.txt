@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+asyncpg
+psycopg2-binary
+pyserial
+opencv-python
+ultralytics
+python-dotenv
+pyjwt
+pwdlib[bcrypt]
+email-validator
+python-multipart
