@@ -78,7 +78,14 @@ backend/
 │   │   ├── cv_service.py       # YOLO Inference and Polygon logic
 │   │   └── serial.py           # Non-blocking USB/Serial driver loop
 │   └── api/
-│       └── endpoints.py        # HTTP Routers and Real-time WebSockets
+│       ├── deps.py             # API Dependencies and Guards
+│       └── v1/                 # API Version 1
+│           ├── router.py       # Central router registry for all API endpoints
+│           └── endpoints/      # API Endpoints
+│               ├── auth.py     # Authentication endpoints
+│               ├── ticket.py   # Ticket endpoints
+│               └── user.py     # User endpoints
+│           
 ├── .env                        # Local git-ignored variables
 ├── .gitignore
 └── requirements.txt
