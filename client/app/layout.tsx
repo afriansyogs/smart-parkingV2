@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { Sidebar } from '@/app/component/common/Sidebar';
-import { Topbar } from '@/app/component/common/Topbar';
+import { Sidebar } from '@/components/common/Sidebar';
+import { Topbar } from '@/components/common/Topbar';
 
 export const metadata: Metadata = {
   title: 'Smart Parking IoT',

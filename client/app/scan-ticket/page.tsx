@@ -1,4 +1,4 @@
-import ScanTicketPage from '@/app/component/features/ScanTicketPage/ScanTicketPage';
+import ScanTicketPage from '@/components/features/ScanTicketPage/ScanTicketPage';
 
 export default function Page() {
   return <ScanTicketPage />;

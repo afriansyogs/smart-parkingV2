@@ -1,4 +1,4 @@
-import TicketLogPage from '@/app/component/features/TicketLogPage/TicketLogPage';
+import TicketLogPage from '@/components/features/TicketLogPage/TicketLogPage';
 
 export default function Page() {
   return <TicketLogPage />;

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+//Types
 
 interface NavItem {
   href: string;
@@ -12,7 +12,7 @@ interface NavItem {
   icon: React.ReactNode;
 }
 
-// ─── Nav Items ────────────────────────────────────────────────────────────────
+//Nav Items
 
 const NAV_ITEMS: NavItem[] = [
   {
@@ -88,7 +88,7 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-// ─── Sidebar Component ────────────────────────────────────────────────────────
+//Sidebar Component
 
 export const Sidebar: React.FC = () => {
   const pathname = usePathname();
