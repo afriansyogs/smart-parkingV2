@@ -28,6 +28,13 @@ export default function RootLayout({
               <div className="mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-8">
                 {children}
               </div>
+      <body className="bg-[#F4F6F8] antialiased">
+        <div className="flex min-h-screen">
+          <Sidebar />
+          <div className="flex flex-col flex-1 min-w-0">
+            <Topbar />
+            <main className="flex-1 overflow-y-auto">
+              {children}
             </main>
           </div>
         </div>
