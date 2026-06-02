@@ -1,12 +1,20 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
+from sqlalchemy import func, and_
 
 from app.db.session import get_db
-from app.models.parking import Ticket, TicketStatusEnum
+from app.models.parking import Ticket, TicketStatusEnum, User, RoleEnum
 from app.schemas.ticket import TicketCreate, TicketUpdate, TicketResponse, PaginatedTicketResponse
-from app.api.deps import get_current_admin
+from app.api.deps import get_current_user
+
+def get_authorized_user(current_user: User = Depends(get_current_user)):
+    if current_user.role not in [RoleEnum.ADMIN, RoleEnum.STAFF]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions. Only admin and staff users can access this resource."
+        )
+    return current_user
 
 router = APIRouter()
 
@@ -16,12 +24,12 @@ router = APIRouter()
     response_model=TicketResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Create parking ticket",
-    description="Creates a new parking ticket. Requires admin privileges.",
+    description="Creates a new parking ticket. Requires admin or staff privileges.",
 )
 async def create_ticket(
     ticket_data: TicketCreate,
     db: AsyncSession = Depends(get_db),
-    current_admin: str = Depends(get_current_admin)
+    current_user: User = Depends(get_authorized_user)
 ) -> Ticket:
     ticket = Ticket(
         user_id=ticket_data.user_id,
@@ -45,20 +53,34 @@ async def create_ticket(
     response_model=PaginatedTicketResponse,
     status_code=status.HTTP_200_OK,
     summary="Get all parking tickets",
-    description="Retrieves all parking tickets with pagination support. Requires admin privileges.",
+    description="Retrieves all parking tickets with pagination support. Supports filtering by status. Requires admin or staff privileges.",
 )
 async def get_all_tickets(
     skip: int = Query(0, ge=0, description="Number of tickets to skip"),
     limit: int = Query(10, ge=1, le=100, description="Number of tickets to return (max 100)"),
+    status_filter: str = Query(None, description="Filter by status. Valid values: PENDING, PAID. Leave empty to include all statuses"),
     db: AsyncSession = Depends(get_db),
-    current_admin: str = Depends(get_current_admin)
+    current_user: User = Depends(get_authorized_user)
 ) -> PaginatedTicketResponse:
-    count_query = select(func.count(Ticket.id))
+    filters = []
+    
+    if status_filter:
+        valid_statuses = [e.value for e in TicketStatusEnum]
+        if status_filter not in valid_statuses:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid status '{status_filter}'. Valid statuses are: {', '.join(valid_statuses)}"
+            )
+        filters.append(Ticket.status == TicketStatusEnum(status_filter))
+    
+    where_clause = and_(*filters) if filters else True
+    
+    count_query = select(func.count(Ticket.id)).where(where_clause)
     count_result = await db.execute(count_query)
     total = count_result.scalar() or 0
     
     result = await db.execute(
-        select(Ticket).offset(skip).limit(limit)
+        select(Ticket).where(where_clause).offset(skip).limit(limit)
     )
     tickets = result.scalars().all()
     
@@ -80,12 +102,12 @@ async def get_all_tickets(
     response_model=TicketResponse,
     status_code=status.HTTP_200_OK,
     summary="Get parking ticket by ID",
-    description="Retrieves a specific parking ticket by its ID. Requires admin privileges.",
+    description="Retrieves a specific parking ticket by its ID. Requires admin or staff privileges.",
 )
 async def get_ticket_by_id(
     ticket_id: str,
     db: AsyncSession = Depends(get_db),
-    current_admin: str = Depends(get_current_admin)
+    current_user: User = Depends(get_authorized_user)
 ) -> Ticket:
     result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
     ticket = result.scalars().first()
@@ -99,67 +121,18 @@ async def get_ticket_by_id(
     return ticket
 
 
-@router.get(
-    "/filter/by-status",
-    response_model=PaginatedTicketResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Filter parking tickets by status",
-    description="Retrieves parking tickets filtered by status (PENDING or PAID) with pagination. Requires admin privileges.",
-)
-async def filter_tickets_by_status(
-    status: str = Query(
-        ...,
-        description="Ticket status to filter by. Valid values: PENDING, PAID"
-    ),
-    skip: int = Query(0, ge=0, description="Number of tickets to skip"),
-    limit: int = Query(10, ge=1, le=100, description="Number of tickets to return (max 100)"),
-    db: AsyncSession = Depends(get_db),
-    current_admin: str = Depends(get_current_admin)
-) -> PaginatedTicketResponse:
-    valid_statuses = [e.value for e in TicketStatusEnum]
-    
-    if status not in valid_statuses:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid status '{status}'. Valid statuses are: {', '.join(valid_statuses)}"
-        )
-    
-    status_enum = TicketStatusEnum(status)
-    
-    count_query = select(func.count(Ticket.id)).where(Ticket.status == status_enum)
-    count_result = await db.execute(count_query)
-    total = count_result.scalar() or 0
-    
-    result = await db.execute(
-        select(Ticket).where(Ticket.status == status_enum).offset(skip).limit(limit)
-    )
-    tickets = result.scalars().all()
-    
-    page = (skip // limit) + 1 if limit > 0 else 1
-    pages = (total + limit - 1) // limit if limit > 0 else 1
-    
-    return PaginatedTicketResponse(
-        items=tickets,
-        total=total,
-        skip=skip,
-        limit=limit,
-        page=page,
-        pages=pages
-    )
-
-
 @router.patch(
     "/{ticket_id}",
     response_model=TicketResponse,
     status_code=status.HTTP_200_OK,
     summary="Update parking ticket",
-    description="Updates an existing parking ticket. Requires admin privileges.",
+    description="Updates an existing parking ticket. Requires admin or staff privileges.",
 )
 async def update_ticket(
     ticket_id: str,
     ticket_data: TicketUpdate,
     db: AsyncSession = Depends(get_db),
-    current_admin: str = Depends(get_current_admin)
+    current_user: User = Depends(get_authorized_user)
 ) -> Ticket:
     result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
     ticket = result.scalars().first()
@@ -195,12 +168,12 @@ async def update_ticket(
     "/{ticket_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete parking ticket",
-    description="Deletes a parking ticket. Requires admin privileges.",
+    description="Deletes a parking ticket. Requires admin or staff privileges.",
 )
 async def delete_ticket(
     ticket_id: str,
     db: AsyncSession = Depends(get_db),
-    current_admin: str = Depends(get_current_admin)
+    current_user: User = Depends(get_authorized_user)
 ) -> None:
     result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
     ticket = result.scalars().first()
