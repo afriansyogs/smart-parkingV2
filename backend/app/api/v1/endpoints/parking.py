@@ -10,6 +10,7 @@ from app.api.deps import get_current_admin
 
 router = APIRouter()
 
+
 @router.post(
     "",
     response_model=TicketResponse,
@@ -145,7 +146,6 @@ async def filter_tickets_by_status(
         page=page,
         pages=pages
     )
-
 
 
 @router.patch(
