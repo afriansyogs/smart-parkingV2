@@ -8,7 +8,7 @@ from app.models.parking import Ticket, TicketStatusEnum, User, RoleEnum
 from app.schemas.ticket import TicketCreate, TicketUpdate, TicketResponse, PaginatedTicketResponse
 from app.api.deps import get_current_user
 
-def get_authorized_user(current_user: User = Depends(get_current_user)):
+async def get_authorized_user(current_user: User = Depends(get_current_user)):
     if current_user.role not in [RoleEnum.ADMIN, RoleEnum.STAFF]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
