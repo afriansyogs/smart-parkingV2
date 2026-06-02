@@ -30,13 +30,6 @@ async def get_user(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ) -> User:
-    """
-    Retrieve a user by their unique ID.
-    
-    - **user_id**: The UUID of the user to retrieve
-    - Returns: Complete user information including ID, username, email, role, and timestamps
-    - Raises: 404 if user not found, 403 if requester is not admin
-    """
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalars().first()
     
@@ -74,23 +67,12 @@ async def search_user_by_username(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ) -> PaginatedUserResponse:
-    """
-    Search for users by username using partial matching with pagination.
-    
-    - **username**: Partial or full username to search (will match case-insensitively)
-    - **skip**: Number of results to skip (default: 0)
-    - **limit**: Number of results to return per page (default: 10, max: 100)
-    - Returns: Paginated list of users whose username contains the search term
-    - Returns: Empty list if no matches found
-    """
-    # Count total matching users
     count_query = select(func.count(User.id)).where(
         User.username.ilike(f"%{username}%")
     )
     count_result = await db.execute(count_query)
     total = count_result.scalar() or 0
     
-    # Fetch paginated results
     result = await db.execute(
         select(User).where(
             User.username.ilike(f"%{username}%")
@@ -134,16 +116,6 @@ async def filter_user_by_role(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ) -> PaginatedUserResponse:
-    """
-    Filter and retrieve users by their role with pagination.
-    
-    - **role**: The role to filter by ('admin' or 'staff')
-    - **skip**: Number of results to skip (default: 0)
-    - **limit**: Number of results to return per page (default: 10, max: 100)
-    - Returns: Paginated list of all users with the specified role
-    - Returns: Empty list if no users with that role exist
-    - Raises: 400 if role is not 'admin' or 'staff'
-    """
     valid_roles = [e.value for e in RoleEnum]
     
     if role not in valid_roles:
@@ -154,12 +126,10 @@ async def filter_user_by_role(
     
     role_enum = RoleEnum(role)
     
-    # Count total users with this role
     count_query = select(func.count(User.id)).where(User.role == role_enum)
     count_result = await db.execute(count_query)
     total = count_result.scalar() or 0
     
-    # Fetch paginated results
     result = await db.execute(
         select(User).where(User.role == role_enum).offset(skip).limit(limit)
     )
@@ -196,20 +166,10 @@ async def get_all_users(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ) -> PaginatedUserResponse:
-    """
-    Retrieve all users from the system with pagination.
-    
-    - **skip**: Number of results to skip (default: 0)
-    - **limit**: Number of results to return per page (default: 10, max: 100)
-    - Returns: Paginated list of all users in the database
-    - Returns: Empty list if no users exist
-    """
-    # Count total users
     count_query = select(func.count(User.id))
     count_result = await db.execute(count_query)
     total = count_result.scalar() or 0
     
-    # Fetch paginated results
     result = await db.execute(
         select(User).offset(skip).limit(limit)
     )
