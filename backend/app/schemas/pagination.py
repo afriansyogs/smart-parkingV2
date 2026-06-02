@@ -4,8 +4,6 @@ from app.schemas.auth import UserResponse
 
 
 class PaginatedUserResponse(BaseModel):
-    """Paginated response for user data"""
-    
     items: List[UserResponse] = Field(..., description="List of users")
     total: int = Field(..., description="Total number of users available")
     skip: int = Field(..., description="Number of users skipped")
