@@ -11,7 +11,6 @@ from app.api.deps import get_current_admin
 router = APIRouter()
 
 
-# CREATE - Add new parking log
 @router.post(
     "",
     response_model=TicketResponse,
@@ -24,17 +23,6 @@ async def create_ticket(
     db: AsyncSession = Depends(get_db),
     current_admin: str = Depends(get_current_admin)
 ) -> Ticket:
-    """
-    Create a new parking ticket.
-    
-    - **user_id**: Optional user ID
-    - **slot_parking**: Parking slot number
-    - **entry_time**: Entry timestamp
-    - **exit_time**: Exit timestamp (optional)
-    - **duration_parking**: Duration in hours (optional)
-    - **price**: Price in cents (optional)
-    - **status**: PENDING or PAID
-    """
     ticket = Ticket(
         user_id=ticket_data.user_id,
         slot_parking=ticket_data.slot_parking,
@@ -52,7 +40,6 @@ async def create_ticket(
     return ticket
 
 
-# READ - Get all parking logs with pagination
 @router.get(
     "",
     response_model=PaginatedTicketResponse,
@@ -66,18 +53,10 @@ async def get_all_tickets(
     db: AsyncSession = Depends(get_db),
     current_admin: str = Depends(get_current_admin)
 ) -> PaginatedTicketResponse:
-    """
-    Retrieve all parking tickets with pagination.
-    
-    - **skip**: Number of results to skip (default: 0)
-    - **limit**: Number of results to return per page (default: 10, max: 100)
-    """
-    # Count total tickets
     count_query = select(func.count(Ticket.id))
     count_result = await db.execute(count_query)
     total = count_result.scalar() or 0
     
-    # Fetch paginated results
     result = await db.execute(
         select(Ticket).offset(skip).limit(limit)
     )
@@ -96,7 +75,6 @@ async def get_all_tickets(
     )
 
 
-# READ - Get ticket by ID (Sync)
 @router.get(
     "/{ticket_id}",
     response_model=TicketResponse,
@@ -109,13 +87,6 @@ async def get_ticket_by_id(
     db: AsyncSession = Depends(get_db),
     current_admin: str = Depends(get_current_admin)
 ) -> Ticket:
-    """
-    Retrieve a parking ticket by its unique ID.
-    
-    - **ticket_id**: The unique ticket ID
-    - Returns: Complete ticket information
-    - Raises: 404 if ticket not found
-    """
     result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
     ticket = result.scalars().first()
     
@@ -128,7 +99,6 @@ async def get_ticket_by_id(
     return ticket
 
 
-# FILTER - Get tickets by status (Sync)
 @router.get(
     "/filter/by-status",
     response_model=PaginatedTicketResponse,
@@ -146,14 +116,6 @@ async def filter_tickets_by_status(
     db: AsyncSession = Depends(get_db),
     current_admin: str = Depends(get_current_admin)
 ) -> PaginatedTicketResponse:
-    """
-    Filter and retrieve parking tickets by status with pagination.
-    
-    - **status**: The status to filter by ('PENDING' or 'PAID')
-    - **skip**: Number of results to skip (default: 0)
-    - **limit**: Number of results to return per page (default: 10, max: 100)
-    - Returns: Paginated list of tickets with the specified status
-    """
     valid_statuses = [e.value for e in TicketStatusEnum]
     
     if status not in valid_statuses:
@@ -164,12 +126,10 @@ async def filter_tickets_by_status(
     
     status_enum = TicketStatusEnum(status)
     
-    # Count total tickets with this status
     count_query = select(func.count(Ticket.id)).where(Ticket.status == status_enum)
     count_result = await db.execute(count_query)
     total = count_result.scalar() or 0
     
-    # Fetch paginated results
     result = await db.execute(
         select(Ticket).where(Ticket.status == status_enum).offset(skip).limit(limit)
     )
@@ -188,8 +148,7 @@ async def filter_tickets_by_status(
     )
 
 
-# UPDATE - Update parking ticket
-@router.put(
+@router.patch(
     "/{ticket_id}",
     response_model=TicketResponse,
     status_code=status.HTTP_200_OK,
@@ -202,14 +161,6 @@ async def update_ticket(
     db: AsyncSession = Depends(get_db),
     current_admin: str = Depends(get_current_admin)
 ) -> Ticket:
-    """
-    Update an existing parking ticket.
-    
-    - **ticket_id**: The unique ticket ID
-    - **ticket_data**: Fields to update (all optional)
-    - Returns: Updated ticket information
-    - Raises: 404 if ticket not found
-    """
     result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
     ticket = result.scalars().first()
     
@@ -219,7 +170,6 @@ async def update_ticket(
             detail=f"Ticket with ID '{ticket_id}' not found."
         )
     
-    # Update fields if provided
     if ticket_data.exit_time is not None:
         ticket.exit_time = ticket_data.exit_time
     if ticket_data.duration_parking is not None:
@@ -241,7 +191,6 @@ async def update_ticket(
     return ticket
 
 
-# DELETE - Delete parking ticket
 @router.delete(
     "/{ticket_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -253,12 +202,6 @@ async def delete_ticket(
     db: AsyncSession = Depends(get_db),
     current_admin: str = Depends(get_current_admin)
 ) -> None:
-    """
-    Delete a parking ticket.
-    
-    - **ticket_id**: The unique ticket ID
-    - Raises: 404 if ticket not found
-    """
     result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
     ticket = result.scalars().first()
     
