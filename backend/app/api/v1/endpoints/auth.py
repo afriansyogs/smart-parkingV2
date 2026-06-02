@@ -43,7 +43,7 @@ async def create_user(
         username=user_in.username,
         email=user_in.email,
         password=get_password_hash(user_in.password),
-        role=RoleEnum.staff
+        role=RoleEnum.STAFF
     )
     db.add(user)
     await db.commit()

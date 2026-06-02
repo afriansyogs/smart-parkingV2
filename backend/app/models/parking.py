@@ -10,8 +10,8 @@ class Base(DeclarativeBase):
     pass
 
 class RoleEnum(str, enum.Enum):
-    admin = "admin"
-    staff = "staff"
+    ADMIN = "admin"
+    STAFF = "staff"
 
 class TicketStatusEnum(str, enum.Enum):
     PENDING = "PENDING"
