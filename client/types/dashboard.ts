@@ -66,3 +66,35 @@ export interface RecentTicketRowProps {
 export interface IoTStatusCardProps {
   status: IoTStatus;
 }
+
+export interface SmartParkingSlot {
+  slot_parking: string;
+  status: string;
+}
+
+export interface DashboardRecentLog {
+  ticket_id: string;
+  slot_parking: string;
+  entry_time: string;
+  status: string;
+}
+
+export interface WebSocketDashboardPayload {
+  smartParkingArea: SmartParkingSlot[];
+  activeParking: number;
+  availableSlot: number;
+  recentLog: DashboardRecentLog[];
+  totalRevenue: number;
+  totalCar: number;
+}
+
+export interface AnalyticsDataPoint {
+  date: string;
+  total_revenue: number;
+  total_cars: number;
+}
+
+export interface AnalyticsResponse {
+  status: string;
+  data: AnalyticsDataPoint[];
+}

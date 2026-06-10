@@ -1,0 +1,37 @@
+import { useState, useEffect } from 'react';
+import { getAuthToken } from '@/utils/auth';
+
+export function useUser() {
+  const [username, setUsername] = useState<string>('Admin User');
+  const [initials, setInitials] = useState<string>('AU');
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      const token = getAuthToken();
+      if (!token) return;
+
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        const res = await fetch(`${baseUrl}/api/v1/users/me/username`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.username) {
+            setUsername(data.username);
+            setInitials(data.username.slice(0, 2).toUpperCase());
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch user', err);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  return { username, initials };
+}
