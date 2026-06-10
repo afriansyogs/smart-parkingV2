@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { USERS } from '@/constants/users';
 import type { UserRow } from '@/types/user';
+import { EditIcon, Trash2Icon, EyeIcon } from 'lucide-react';
 
 function RoleBadge({ role }: { role: UserRow['role'] }) {
   return (
@@ -42,7 +43,7 @@ export default function UsersPage() {
               placeholder="Search users..."
             />
           </label>
-          <button className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]">
+          <button className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] cursor-pointer">
             <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
               <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
               <circle cx="9.5" cy="7" r="4" />
@@ -83,15 +84,14 @@ export default function UsersPage() {
                   <td className="px-8 py-5 text-[#374151]">{user.createdAt}</td>
                   <td className="px-8 py-5">
                     <div className="flex items-center gap-5">
+                      <IconButton label={`View ${user.name}`}>
+                        <EyeIcon className="h-5 w-5" />
+                      </IconButton>
                       <IconButton label={`Edit ${user.name}`}>
-                        <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                          <path d="m16 3 5 5L8 21H3v-5L16 3Z" />
-                        </svg>
+                        <EditIcon className="h-5 w-5 text-blue-500" />
                       </IconButton>
                       <IconButton label={`Delete ${user.name}`}>
-                        <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                          <path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6" />
-                        </svg>
+                        <Trash2Icon className="h-5 w-5 text-red-500" />
                       </IconButton>
                     </div>
                   </td>
@@ -104,15 +104,15 @@ export default function UsersPage() {
         <div className="flex flex-col gap-4 border-t border-[#E0E4EC] bg-[#F7F8FB] px-8 py-5 text-sm text-[#4B5563] sm:flex-row sm:items-center sm:justify-between">
           <p>Showing 1 to 5 of 12 entries</p>
           <div className="flex items-center gap-3">
-            <button aria-label="Previous page" className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#E0E4EC] bg-white text-[#9AA3B2]">
+            <button aria-label="Previous page" className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#E0E4EC] bg-white text-[#9AA3B2] cursor-pointer">
               <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
                 <path d="m15 18-6-6 6-6" />
               </svg>
             </button>
-            <button className="h-12 w-12 rounded-lg bg-[#2563EB] font-semibold text-white">1</button>
+            <button className="h-12 w-12 rounded-lg bg-[#2563EB] font-semibold text-white cursor-pointer">1</button>
             <button className="h-12 w-12 rounded-lg border border-[#E0E4EC] bg-white text-[#111827]">2</button>
             <button className="h-12 w-12 rounded-lg border border-[#E0E4EC] bg-white text-[#111827]">3</button>
-            <button aria-label="Next page" className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#E0E4EC] bg-white text-[#4B5563]">
+            <button aria-label="Next page" className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#E0E4EC] bg-white text-[#4B5563] cursor-pointer">
               <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
                 <path d="m9 18 6-6-6-6" />
               </svg>

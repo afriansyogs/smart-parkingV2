@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useUser } from '@/hooks/useUser';
+import { removeAuthToken } from '@/utils/auth';
+import { LogOutIcon } from 'lucide-react';
 
 interface NavItem {
   href: string;
@@ -79,6 +81,11 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const handleLogout = () => {
+  removeAuthToken();
+  window.location.href = '/login';
+};
+
 export const Sidebar = () => {
   const pathname = usePathname();
   const { username, initials } = useUser();
@@ -86,8 +93,8 @@ export const Sidebar = () => {
   return (
     <aside className="hidden h-screen w-[260px] shrink-0 flex-col overflow-y-auto border-r border-[#C9D0DC] bg-[#FCFCFD] sm:flex">
       <div className="px-6 pb-10 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight text-[#0047C2]">SmartPark Pro</h1>
-        <p className="mt-1 text-sm text-[#4B5563]">Admin Terminal</p>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0047C2]">Smart Parking</h1>
+        <p className="mt-1 text-sm text-[#53729c]">IOT & AI Architecture</p>
       </div>
 
       <nav className="flex-1">
@@ -125,6 +132,11 @@ export const Sidebar = () => {
                 Online
               </p>
             </div>
+          </div>
+          <div className="mt-5 flex items-center gap-3">
+            <button onClick={handleLogout} className="w-full flex px-4 py-2 rounded-md items-center justify-center text-sm font-medium bg-[#0047C2] border border-[#0047C2] text-white hover:text-[#0047C2] hover:bg-white transition-colors cursor-pointer">
+              <LogOutIcon className="h-5 w-5" /> <span className='ps-2'>Logout</span>
+            </button>
           </div>
         </div>
       </div>
