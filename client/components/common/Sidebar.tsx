@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { useUser } from '@/hooks/useUser';
 
 interface NavItem {
   href: string;
@@ -80,6 +81,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export const Sidebar = () => {
   const pathname = usePathname();
+  const { username, initials } = useUser();
 
   return (
     <aside className="hidden h-screen w-[260px] shrink-0 flex-col overflow-y-auto border-r border-[#C9D0DC] bg-[#FCFCFD] sm:flex">
@@ -111,36 +113,13 @@ export const Sidebar = () => {
       </nav>
 
       <div className="px-6 pb-7">
-        <Link
-          href="/scan-ticket"
-          className="mb-5 flex items-center justify-center gap-2 rounded-md bg-[#2563EB] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]"
-        >
-          <span className="text-lg leading-none">+</span>
-          Generate Ticket
-        </Link>
-
         <div className="border-t border-[#E6E8EC] pt-5">
-          <Link href="/settings" className="flex items-center gap-3 py-2 text-sm text-[#4B5563] hover:text-[#111827]">
-            <SidebarIcon>
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2 2-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.8v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2-2 .1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3.7v-2.8h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L5 8.2l2-2 .1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V4.9h2.8v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2 2-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z" />
-            </SidebarIcon>
-            Settings
-          </Link>
-          <a href="#" className="flex items-center gap-3 py-2 text-sm text-[#4B5563] hover:text-[#111827]">
-            <SidebarIcon>
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9.5 9a2.7 2.7 0 1 1 4.5 2c-.9.7-1.5 1.2-1.5 2.4M12 17h.01" />
-            </SidebarIcon>
-            Support
-          </a>
-
           <div className="mt-5 flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E7EEF0] text-sm font-semibold text-[#111827]">
-              AU
+              {initials}
             </div>
             <div>
-              <p className="text-sm font-medium text-[#111827]">Admin User</p>
+              <p className="text-sm font-medium text-[#111827]">{username}</p>
               <p className="flex items-center gap-1 text-xs text-[#10B981]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                 Online

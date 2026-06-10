@@ -9,21 +9,12 @@ import {
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 import type { ReactNode } from 'react';
-import type { SummaryStats } from '@/types/dashboard';
 import { CarIcon, CheckIcon, ClockIcon, ParkingIcon, RevenueIcon } from './components/Icons';
 import { StatCard } from './components/StatCard';
+import { useDashboardWebSocket } from '@/hooks/useDashboardWebSocket';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip);
-
-const REVENUE_LABELS = ['8AM', '10AM', '12PM', '2PM', '4PM'];
-const REVENUE_DATA = [120, 200, 160, 280, 420];
-
-const SUMMARY_STATS: SummaryStats = {
-  totalSlots: 3,
-  availableSlots: 2,
-  occupiedSlots: 1,
-  todayRevenue: 2450,
-};
 
 interface ParkingBay {
   id: string;
@@ -38,45 +29,6 @@ interface ActivityLog {
   title: ReactNode;
   time: string;
 }
-
-const PARKING_BAYS: ParkingBay[] = [
-  { id: 'A', status: 'available', description: 'Ready for parking' },
-  { id: 'B', status: 'occupied', description: 'Vehicle Detected', duration: '01:42:10' },
-  { id: 'C', status: 'available', description: 'Ready for parking' },
-];
-
-const ACTIVITY_LOGS: ActivityLog[] = [
-  {
-    id: 'entry-slot-b',
-    tone: 'danger',
-    title: (
-      <>
-        Car entered <span className="font-semibold text-[#111827]">Slot B</span>
-      </>
-    ),
-    time: '2 mins ago',
-  },
-  {
-    id: 'payment-a101',
-    tone: 'success',
-    title: (
-      <>
-        Payment completed <span className="font-semibold text-[#0047C2]">#A101</span>
-      </>
-    ),
-    time: '15 mins ago',
-  },
-  {
-    id: 'exit-slot-a',
-    tone: 'neutral',
-    title: (
-      <>
-        Car exited <span className="font-semibold text-[#111827]">Slot A</span>
-      </>
-    ),
-    time: '45 mins ago',
-  },
-];
 
 function ParkingBayCard({ bay }: { bay: ParkingBay }) {
   const isOccupied = bay.status === 'occupied';
@@ -132,13 +84,76 @@ function ActivityIcon({ tone }: { tone: ActivityLog['tone'] }) {
 }
 
 export default function DashboardPage() {
+  const { data: wsData, isConnected } = useDashboardWebSocket();
+  const { data: analyticsData, isLoading: analyticsLoading, refetch: refetchAnalytics } = useAnalytics();
+
+  // Map WebSocket data
+  const totalRevenue = wsData?.totalRevenue ?? 0;
+  const activeParking = wsData?.activeParking ?? 0;
+  const totalCar = wsData?.totalCar ?? 0;
+  const availableSlots = wsData?.availableSlot ?? 100;
+
+  const STATIC_SLOTS = ['A', 'B', 'C'];
+  const parkingBays: ParkingBay[] = STATIC_SLOTS.map((slotId) => {
+    // Backend only returns occupied slots
+    const occupiedSlot = wsData?.smartParkingArea.find(s => s.slot_parking === slotId);
+    
+    if (occupiedSlot) {
+      return {
+        id: slotId,
+        status: 'occupied',
+        description: 'Vehicle Detected',
+      };
+    }
+    return {
+      id: slotId,
+      status: 'available',
+      description: 'Ready for parking',
+    };
+  });
+
+  const activityLogs: ActivityLog[] = (wsData?.recentLog ?? []).map(log => {
+    const isSuccess = log.status === 'PAID';
+    return {
+      id: log.ticket_id,
+      tone: isSuccess ? 'success' : 'neutral',
+      title: (
+        <>
+          {isSuccess ? 'Payment completed ' : 'Car logged '}
+          <span className={`font-semibold ${isSuccess ? 'text-[#0047C2]' : 'text-[#111827]'}`}>
+            {isSuccess ? `#${log.ticket_id.slice(0, 4)}` : `Slot ${log.slot_parking}`}
+          </span>
+        </>
+      ),
+      time: new Date(log.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+  });
+
+  // Map Analytics data
+  const revenueLabels = analyticsData.map(d => {
+    const date = new Date(d.date);
+    return date.toLocaleDateString([], { weekday: 'short', day: 'numeric' });
+  });
+  
+  const revenueValues = analyticsData.map(d => d.total_revenue);
+
   return (
     <div className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8 space-y-9">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-[#111827] hidden">Dashboard</h1>
+        <div className="flex items-center gap-2">
+          <span className={`h-2.5 w-2.5 rounded-full ${isConnected ? 'bg-[#10B981]' : 'bg-[#EF4444]'}`}></span>
+          <span className="text-sm font-medium text-[#4B5563]">
+            {isConnected ? 'Live Connected' : 'Disconnected'}
+          </span>
+        </div>
+      </div>
+
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Total Revenue"
-          value={`Rp${(SUMMARY_STATS.todayRevenue * 10000).toLocaleString('id-ID')}`}
-          sub="12.5%"
+          value={`Rp${totalRevenue.toLocaleString('id-ID')}`}
+          sub="Today"
           accentColor="#2563EB"
           trend="up"
           trendColor="#10B981"
@@ -146,24 +161,22 @@ export default function DashboardPage() {
         />
         <StatCard
           label="Active Parking"
-          value={SUMMARY_STATS.occupiedSlots.toString()}
+          value={activeParking.toString()}
           sub="Currently Parked"
           accentColor="#2563EB"
           icon={<ParkingIcon className="h-5 w-5" />}
         />
         <StatCard
           label="Total Cars Today"
-          value="142"
-          sub="5.2%"
+          value={totalCar.toString()}
+          sub="Today"
           accentColor="#2563EB"
-          trend="up"
-          trendColor="#10B981"
           icon={<CarIcon className="h-5 w-5" />}
         />
         <StatCard
           label="Available Slots"
-          value={SUMMARY_STATS.availableSlots.toString()}
-          sub={`Out of ${SUMMARY_STATS.totalSlots}`}
+          value={availableSlots.toString()}
+          sub="Free spots"
           accentColor="#22C55E"
           icon={<CheckIcon className="h-5 w-5" />}
         />
@@ -177,7 +190,7 @@ export default function DashboardPage() {
           <h2 className="text-xl font-semibold tracking-wide text-[#111827]">SMART PARKING AREA</h2>
         </div>
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {PARKING_BAYS.map((bay) => (
+          {parkingBays.map((bay) => (
             <ParkingBayCard key={bay.id} bay={bay} />
           ))}
         </div>
@@ -188,18 +201,21 @@ export default function DashboardPage() {
           <h2 className="mb-5 text-xl font-semibold text-[#111827]">Analytics</h2>
           <div className="rounded-lg border border-[#E6E8EC] bg-white p-5 shadow-sm">
             <div className="mb-5 flex items-center justify-between gap-4">
-              <h3 className="text-sm font-medium text-[#111827]">Revenue Growth</h3>
-              <button className="rounded-md border border-[#E6E8EC] bg-[#F7F8FB] px-3 py-1.5 text-xs text-[#4B5563]">
-                Today
+              <h3 className="text-sm font-medium text-[#111827]">7-Day Revenue</h3>
+              <button 
+                onClick={refetchAnalytics}
+                className="rounded-md border border-[#E6E8EC] bg-[#F7F8FB] px-3 py-1.5 text-xs text-[#4B5563] hover:bg-[#E6E8EC] transition-colors"
+              >
+                {analyticsLoading ? 'Refreshing...' : 'Refresh'}
               </button>
             </div>
             <div className="h-[220px]">
               <Bar
                 data={{
-                  labels: REVENUE_LABELS,
+                  labels: revenueLabels.length > 0 ? revenueLabels : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
                   datasets: [
                     {
-                      data: REVENUE_DATA,
+                      data: revenueValues.length > 0 ? revenueValues : [0, 0, 0, 0, 0, 0, 0],
                       backgroundColor: ['#DBE7FA', '#B8CEF2', '#93B4EB', '#6E9BE6', '#4C83D8'],
                       borderColor: ['#DBE7FA', '#B8CEF2', '#93B4EB', '#6E9BE6', '#0047C2'],
                       borderRadius: 2,
@@ -218,7 +234,7 @@ export default function DashboardPage() {
                       callbacks: {
                         label: (ctx) => {
                           const y = ctx.parsed?.y ?? 0;
-                          return `Rp${(y * 1000).toLocaleString('id-ID')}`;
+                          return `Rp${y.toLocaleString('id-ID')}`;
                         },
                       },
                     },
@@ -252,7 +268,7 @@ export default function DashboardPage() {
               Recent Logs
             </div>
             <div className="divide-y divide-[#EEF0F4]">
-              {ACTIVITY_LOGS.map((log) => (
+              {activityLogs.length > 0 ? activityLogs.map((log) => (
                 <div key={log.id} className="flex items-center gap-4 px-5 py-5">
                   <ActivityIcon tone={log.tone} />
                   <div>
@@ -260,7 +276,9 @@ export default function DashboardPage() {
                     <p className="mt-0.5 text-xs text-[#4B5563]">{log.time}</p>
                   </div>
                 </div>
-              ))}
+              )) : (
+                <div className="px-5 py-5 text-sm text-[#4B5563] text-center">No recent activity</div>
+              )}
             </div>
             <a
               href="/ticket-logs"
