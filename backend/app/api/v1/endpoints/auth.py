@@ -14,7 +14,7 @@ from app.api.deps import get_current_admin
 router = APIRouter()
 
 @router.post(
-    "/signup", 
+    "/add-staff", 
     response_model=UserResponse, 
     status_code=status.HTTP_201_CREATED, 
     summary="Create new staff user", 
