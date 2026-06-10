@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, and_
+from sqlalchemy import func, and_, or_
 
 from app.db.session import get_db
 from app.models.parking import User, RoleEnum
@@ -77,7 +77,7 @@ async def get_users(
     skip: int = Query(0, ge=0, description="Number of users to skip for pagination"),
     limit: int = Query(10, ge=1, le=100, description="Number of users to return per page (max 100)"),
     role: str = Query(None, description="Filter by role. Valid values: 'admin', 'staff'. Leave empty to include all roles"),
-    username: str = Query(None, min_length=1, max_length=255, description="Search users by partial username match (case-insensitive). Leave empty to include all usernames"),
+    search: str = Query(None, min_length=1, max_length=255, description="Search users by partial username or email (case-insensitive). Leave empty to include all"),
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ) -> PaginatedUserResponse:
@@ -92,8 +92,13 @@ async def get_users(
             )
         filters.append(User.role == RoleEnum(role))
     
-    if username:
-        filters.append(User.username.ilike(f"%{username}%"))
+    if search:
+        filters.append(
+            or_(
+                User.username.ilike(f"%{search}%"),
+                User.email.ilike(f"%{search}%")
+            )
+        )
     
     where_clause = and_(*filters) if filters else True
     
