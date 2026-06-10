@@ -1,3 +1,4 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -58,11 +59,23 @@ async def create_ticket(
 async def get_all_tickets(
     skip: int = Query(0, ge=0, description="Number of tickets to skip"),
     limit: int = Query(10, ge=1, le=100, description="Number of tickets to return (max 100)"),
+    search: str = Query(None, description="Search by Ticket ID"),
     status_filter: str = Query(None, description="Filter by status. Valid values: PENDING, PAID. Leave empty to include all statuses"),
+    start_date: datetime = Query(None, description="Filter by entry time start date"),
+    end_date: datetime = Query(None, description="Filter by entry time end date"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_authorized_user)
 ) -> PaginatedTicketResponse:
     filters = []
+    
+    if search:
+        filters.append(Ticket.id.ilike(f"%{search}%"))
+        
+    if start_date:
+        filters.append(Ticket.entry_time >= start_date)
+        
+    if end_date:
+        filters.append(Ticket.entry_time <= end_date)
     
     if status_filter:
         valid_statuses = [e.value for e in TicketStatusEnum]

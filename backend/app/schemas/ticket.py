@@ -4,7 +4,6 @@ from datetime import datetime
 
 
 class TicketCreate(BaseModel):
-    """Create parking ticket"""
     user_id: Optional[str] = Field(None, description="User ID (optional)")
     slot_parking: int = Field(..., description="Parking slot number")
     entry_time: datetime = Field(..., description="Entry time")
@@ -15,7 +14,6 @@ class TicketCreate(BaseModel):
 
 
 class TicketUpdate(BaseModel):
-    """Update parking ticket"""
     exit_time: Optional[datetime] = Field(None, description="Exit time")
     duration_parking: Optional[float] = Field(None, description="Duration in hours")
     price: Optional[int] = Field(None, description="Price in cents")
@@ -23,7 +21,6 @@ class TicketUpdate(BaseModel):
 
 
 class TicketResponse(BaseModel):
-    """Parking ticket response"""
     id: str
     user_id: Optional[str]
     slot_parking: int
@@ -40,7 +37,6 @@ class TicketResponse(BaseModel):
 
 
 class PaginatedTicketResponse(BaseModel):
-    """Paginated parking tickets response"""
     items: list[TicketResponse] = Field(..., description="List of tickets")
     total: int = Field(..., description="Total number of tickets available")
     skip: int = Field(..., description="Number of tickets skipped")
@@ -50,3 +46,9 @@ class PaginatedTicketResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class ParkingSummaryResponse(BaseModel):
+    totalRevenue: int
+    totalTickets: int
+    activeParking: int
+    completedPayments: int
