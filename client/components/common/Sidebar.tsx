@@ -131,8 +131,10 @@ export const Sidebar = () => {
           <div className="mt-5 flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E7EEF0] text-sm font-semibold text-[#111827]">
               {initials}
+              {initials}
             </div>
             <div>
+              <p className="text-sm font-medium text-[#111827]">{username}</p>
               <p className="text-sm font-medium text-[#111827]">{username}</p>
               <p className="flex items-center gap-1 text-xs text-[#10B981]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
