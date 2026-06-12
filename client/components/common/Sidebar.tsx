@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useUser } from '@/hooks/useUser';
+import { removeAuthToken } from '@/utils/auth';
+import { LogOutIcon } from 'lucide-react';
 
 interface NavItem {
   href: string;
@@ -79,19 +81,31 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const handleLogout = () => {
+  removeAuthToken();
+  window.location.href = '/login';
+};
+
 export const Sidebar = () => {
   const pathname = usePathname();
-  const { username, initials } = useUser();
+  const { username, initials, role } = useUser();
+
+  const filteredNavItems = NAV_ITEMS.filter(item => {
+    if (item.label === 'Users Management' && role !== 'ADMIN') {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <aside className="hidden h-screen w-[260px] shrink-0 flex-col overflow-y-auto border-r border-[#C9D0DC] bg-[#FCFCFD] sm:flex">
       <div className="px-6 pb-10 pt-8">
         <h1 className="text-2xl font-bold tracking-tight text-[#0047C2]">SmartPark Pro</h1>
-        <p className="mt-1 text-sm text-[#4B5563]">Admin Terminal</p>
+        <p className="mt-1 text-sm text-[#4B5563] capitalize">{role} Terminal</p>
       </div>
 
       <nav className="flex-1">
-        {NAV_ITEMS.map((item) => {
+        {filteredNavItems.map((item) => {
           const isActive = pathname === item.href;
 
           return (
@@ -117,14 +131,21 @@ export const Sidebar = () => {
           <div className="mt-5 flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E7EEF0] text-sm font-semibold text-[#111827]">
               {initials}
+              {initials}
             </div>
             <div>
+              <p className="text-sm font-medium text-[#111827]">{username}</p>
               <p className="text-sm font-medium text-[#111827]">{username}</p>
               <p className="flex items-center gap-1 text-xs text-[#10B981]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                 Online
               </p>
             </div>
+          </div>
+          <div className="mt-5 flex items-center gap-3">
+            <button onClick={handleLogout} className="w-full flex px-4 py-2 rounded-md items-center justify-center text-sm font-medium bg-[#0047C2] border border-[#0047C2] text-white hover:text-[#0047C2] hover:bg-white transition-colors cursor-pointer">
+              <LogOutIcon className="h-5 w-5" /> <span className='ps-2'>Logout</span>
+            </button>
           </div>
         </div>
       </div>
