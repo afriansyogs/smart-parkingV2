@@ -1,42 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useDebounce } from '@/hooks/useDebounce';
+import { useTickets } from '@/hooks/useTickets';
+import { useParkingStats } from '@/hooks/useParkingStats';
 
-type LogStatus = 'paid' | 'pending';
+type LogStatus = 'PAID' | 'PENDING';
 
-interface ParkingLog {
-  id: string;
-  slot: string;
-  entryTime: string;
-  exitTime: string;
-  duration: string;
-  price: string;
-  status: LogStatus;
-}
-
-interface StatItem {
-  label: string;
-  value: string;
-  sub: string;
-  tone: 'blue' | 'red' | 'green';
-  icon: 'cash' | 'ticket' | 'parking' | 'check';
-}
-
-const LOGS: ParkingLog[] = [
-  { id: '#TK-8901', slot: 'A-12', entryTime: '10:30 AM, Oct 24', exitTime: '--', duration: '2h 15m', price: 'Rp22.500', status: 'pending' },
-  { id: '#TK-8900', slot: 'B-05', entryTime: '09:15 AM, Oct 24', exitTime: '11:45 AM, Oct 24', duration: '2h 30m', price: 'Rp25.000', status: 'paid' },
-  { id: '#TK-8899', slot: 'C-22', entryTime: '08:00 AM, Oct 24', exitTime: '--', duration: '4h 45m', price: 'Rp47.500', status: 'pending' },
-  { id: '#TK-8898', slot: 'A-01', entryTime: '07:30 AM, Oct 24', exitTime: '09:30 AM, Oct 24', duration: '2h 00m', price: 'Rp20.000', status: 'paid' },
-];
-
-const STATS: StatItem[] = [
-  { label: 'Total Revenue', value: 'Rp24.500.000', sub: '+8% from last week', tone: 'blue', icon: 'cash' },
-  { label: 'Total Tickets', value: '1,248', sub: 'Issued this month', tone: 'blue', icon: 'ticket' },
-  { label: 'Active Parking', value: '84', sub: 'Vehicles currently parked', tone: 'red', icon: 'parking' },
-  { label: 'Completed Payments', value: '1,164', sub: 'Transactions completed', tone: 'green', icon: 'check' },
-];
-
-function StatIcon({ icon, tone }: { icon: StatItem['icon']; tone: StatItem['tone'] }) {
+function StatIcon({ icon, tone }: { icon: 'cash' | 'ticket' | 'parking' | 'check'; tone: 'blue' | 'red' | 'green' }) {
   const toneClass = tone === 'green' ? 'bg-[#D1FAE5] text-[#065F46]' : tone === 'red' ? 'bg-[#EAF1FF] text-[#EF4444]' : 'bg-[#EAF1FF] text-[#0047C2]';
 
   return (
@@ -73,21 +44,123 @@ function StatusPill({ status }: { status: LogStatus }) {
   return (
     <span
       className={`inline-flex rounded-full px-3 py-1 text-sm font-medium ${
-        status === 'paid' ? 'bg-[#D1FAE5] text-[#047857]' : 'bg-[#FEF3C7] text-[#A44D00]'
+        status === 'PAID' ? 'bg-[#D1FAE5] text-[#047857]' : 'bg-[#FEF3C7] text-[#A44D00]'
       }`}
     >
-      {status === 'paid' ? 'Paid' : 'Pending'}
+      {status === 'PAID' ? 'Paid' : 'Pending'}
     </span>
   );
 }
 
 export default function TicketLogsPage() {
-  const [query, setQuery] = useState('');
-  const filteredLogs = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return LOGS;
-    return LOGS.filter((log) => log.id.toLowerCase().includes(normalized) || log.slot.toLowerCase().includes(normalized));
-  }, [query]);
+  const [searchInput, setSearchInput] = useState('');
+  const debouncedSearch = useDebounce(searchInput, 500);
+  
+  const [skip, setSkip] = useState(0);
+  const limit = 10;
+  const [statusFilter, setStatusFilter] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  const { data, loading, error } = useTickets(skip, limit, debouncedSearch, statusFilter, startDate, endDate);
+  const { data: statsData, loading: statsLoading } = useParkingStats();
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchInput(e.target.value);
+    setSkip(0); // Reset pagination on new search
+  };
+
+  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setStatusFilter(e.target.value);
+    setSkip(0);
+  };
+
+  const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setStartDate(e.target.value);
+    setSkip(0);
+  };
+
+  const handleEndDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEndDate(e.target.value);
+    setSkip(0);
+  };
+
+  const handlePageChange = (newSkip: number) => {
+    setSkip(newSkip);
+  };
+
+  const totalEntries = data?.total || 0;
+  const currentPage = data?.page || 1;
+  const totalPages = data?.pages || 1;
+  const items = data?.items || [];
+
+  const STATS = [
+    { label: 'Total Revenue', value: statsData ? `Rp${statsData.totalRevenue.toLocaleString('id-ID')}` : 'Rp0', sub: 'Realtime total', tone: 'blue' as const, icon: 'cash' as const },
+    { label: 'Total Tickets', value: statsData ? statsData.totalTickets.toLocaleString() : '0', sub: 'Issued this month', tone: 'blue' as const, icon: 'ticket' as const },
+    { label: 'Active Parking', value: statsData ? statsData.activeParking.toLocaleString() : '0', sub: 'Vehicles currently parked', tone: 'red' as const, icon: 'parking' as const },
+    { label: 'Completed Payments', value: statsData ? statsData.completedPayments.toLocaleString() : '0', sub: 'Transactions completed', tone: 'green' as const, icon: 'check' as const },
+  ];
+
+  const renderPagination = () => {
+    const pages = [];
+    
+    // Show max 5 pages, centered around current
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    
+    if (endPage - startPage < 4) {
+      startPage = Math.max(1, endPage - 4);
+    }
+    
+    if (startPage > 1) {
+      pages.push(
+        <button key="1" onClick={() => handlePageChange(0)} className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#374151]">1</button>
+      );
+      if (startPage > 2) {
+        pages.push(<span key="dots-start" className="px-2">...</span>);
+      }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(
+        <button
+          key={i}
+          onClick={() => handlePageChange((i - 1) * limit)}
+          className={`rounded-md px-4 py-2 ${
+            currentPage === i
+              ? 'bg-[#0047C2] font-semibold text-white'
+              : 'border border-[#E0E4EC] bg-white text-[#374151]'
+          }`}
+        >
+          {i}
+        </button>
+      );
+    }
+    
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) {
+        pages.push(<span key="dots-end" className="px-2">...</span>);
+      }
+      pages.push(
+        <button key={totalPages} onClick={() => handlePageChange((totalPages - 1) * limit)} className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#374151]">
+          {totalPages}
+        </button>
+      );
+    }
+
+    return pages;
+  };
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return '--';
+    const date = new Date(dateString);
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
 
   return (
     <section className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8 space-y-8">
@@ -105,13 +178,17 @@ export default function TicketLogsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-        {STATS.map((stat) => (
+        {STATS.map((stat, idx) => (
           <article key={stat.label} className="rounded-lg border border-[#E0E4EC] bg-white p-7 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <p className="max-w-[150px] text-base font-medium text-[#374151]">{stat.label}</p>
               <StatIcon icon={stat.icon} tone={stat.tone} />
             </div>
-            <p className="mt-7 text-4xl font-bold tracking-tight text-[#111827]">{stat.value}</p>
+            {statsLoading ? (
+              <div className="mt-7 h-10 w-32 animate-pulse rounded bg-gray-200"></div>
+            ) : (
+              <p className="mt-7 text-4xl font-bold tracking-tight text-[#111827]">{stat.value}</p>
+            )}
             <p className={`mt-2 text-sm ${stat.sub.startsWith('+') ? 'text-[#10B981]' : 'text-[#4B5563]'}`}>
               {stat.sub}
             </p>
@@ -126,25 +203,38 @@ export default function TicketLogsPage() {
               <path d="m21 21-5.5-5.5M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
             </svg>
             <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              value={searchInput}
+              onChange={handleSearchChange}
               className="w-full bg-transparent text-sm text-[#111827] outline-none placeholder:text-[#6B7280]"
               placeholder="Search Ticket ID..."
             />
           </label>
-          <button className="h-12 rounded-md border border-[#E0E4EC] bg-white px-5 text-sm text-[#111827]">All Status</button>
-          <button className="inline-flex h-12 items-center gap-3 rounded-md border border-[#E0E4EC] bg-white px-5 text-sm text-[#4B5563]">
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3M16 7V3M4 11h16M5 5h14v16H5z" />
-            </svg>
-            Oct 1 - Oct 31, 2023
-          </button>
-          <button className="ml-auto inline-flex h-12 items-center gap-2 rounded-md px-3 text-sm font-medium text-[#0047C2]">
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-              <path d="M4 6h16M7 12h10M10 18h4" />
-            </svg>
-            More Filters
-          </button>
+          <select 
+            value={statusFilter}
+            onChange={handleStatusChange}
+            className="h-12 rounded-md border border-[#E0E4EC] bg-white px-5 text-sm text-[#111827] outline-none"
+          >
+            <option value="">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="PAID">Paid</option>
+          </select>
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={startDate}
+              onChange={handleStartDateChange}
+              className="h-12 rounded-md border border-[#E0E4EC] bg-white px-4 text-sm text-[#111827] outline-none"
+              aria-label="Start Date"
+            />
+            <span className="text-[#6B7280]">-</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={handleEndDateChange}
+              className="h-12 rounded-md border border-[#E0E4EC] bg-white px-4 text-sm text-[#111827] outline-none"
+              aria-label="End Date"
+            />
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -159,42 +249,72 @@ export default function TicketLogsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E0E4EC]">
-              {filteredLogs.map((log) => (
-                <tr key={log.id} className="text-base text-[#111827]">
-                  <td className="px-8 py-5 font-medium">{log.id}</td>
-                  <td className="px-8 py-5">
-                    <span className="rounded-md bg-[#EFF4FF] px-3 py-1 text-sm text-[#111827]">{log.slot}</span>
-                  </td>
-                  <td className="px-8 py-5 text-[#374151]">{log.entryTime}</td>
-                  <td className="px-8 py-5 text-[#374151]">{log.exitTime}</td>
-                  <td className="px-8 py-5">{log.duration}</td>
-                  <td className="px-8 py-5">{log.price}</td>
-                  <td className="px-8 py-5">
-                    <StatusPill status={log.status} />
-                  </td>
-                  <td className="px-8 py-5">
-                    <button aria-label={`View ${log.id}`} className="text-[#4B5563] transition-colors hover:text-[#0047C2]">
-                      <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                        <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                        <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
-                      </svg>
-                    </button>
+              {loading ? (
+                Array.from({ length: limit }).map((_, index) => (
+                  <tr key={index} className="animate-pulse bg-white">
+                    <td className="px-8 py-5"><div className="h-4 w-24 rounded bg-gray-200"></div></td>
+                    <td className="px-8 py-5"><div className="h-6 w-12 rounded bg-gray-200"></div></td>
+                    <td className="px-8 py-5"><div className="h-4 w-32 rounded bg-gray-200"></div></td>
+                    <td className="px-8 py-5"><div className="h-4 w-32 rounded bg-gray-200"></div></td>
+                    <td className="px-8 py-5"><div className="h-4 w-16 rounded bg-gray-200"></div></td>
+                    <td className="px-8 py-5"><div className="h-4 w-20 rounded bg-gray-200"></div></td>
+                    <td className="px-8 py-5"><div className="h-6 w-16 rounded-full bg-gray-200"></div></td>
+                    <td className="px-8 py-5"><div className="h-5 w-5 rounded bg-gray-200"></div></td>
+                  </tr>
+                ))
+              ) : items.length > 0 ? (
+                items.map((log) => (
+                  <tr key={log.id} className="text-base text-[#111827]">
+                    <td className="px-8 py-5 font-medium">{log.id}</td>
+                    <td className="px-8 py-5">
+                      <span className="rounded-md bg-[#EFF4FF] px-3 py-1 text-sm text-[#111827]">{log.slot_parking}</span>
+                    </td>
+                    <td className="px-8 py-5 text-[#374151]">{formatDate(log.entry_time)}</td>
+                    <td className="px-8 py-5 text-[#374151]">{formatDate(log.exit_time)}</td>
+                    <td className="px-8 py-5">{log.duration_parking ? `${log.duration_parking}m` : '--'}</td>
+                    <td className="px-8 py-5">{log.price ? `Rp${log.price.toLocaleString('id-ID')}` : '--'}</td>
+                    <td className="px-8 py-5">
+                      <StatusPill status={log.status} />
+                    </td>
+                    <td className="px-8 py-5">
+                      <button aria-label={`View ${log.id}`} className="text-[#4B5563] transition-colors hover:text-[#0047C2]">
+                        <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
+                          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                          <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={8} className="px-8 py-10 text-center text-gray-500">
+                    {error || 'No tickets found.'}
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
 
         <div className="flex flex-col gap-4 border-t border-[#E0E4EC] bg-[#F7F8FB] px-5 py-5 text-sm text-[#4B5563] sm:flex-row sm:items-center sm:justify-between">
-          <p>Showing 1 to {filteredLogs.length} of 1,248 entries</p>
+          <p>Showing {totalEntries > 0 ? skip + 1 : 0} to {Math.min(skip + limit, totalEntries)} of {totalEntries} entries</p>
           <div className="flex items-center gap-2">
-            <button className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#9AA3B2]">Prev</button>
-            <button className="rounded-md bg-[#0047C2] px-4 py-2 font-semibold text-white">1</button>
-            <button className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#374151]">2</button>
-            <button className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#374151]">3</button>
-            <span className="px-2">...</span>
-            <button className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#374151]">Next</button>
+            <button 
+              disabled={currentPage === 1 || totalPages === 0}
+              onClick={() => handlePageChange(Math.max(0, skip - limit))}
+              className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#9AA3B2] disabled:opacity-50"
+            >
+              Prev
+            </button>
+            {renderPagination()}
+            <button 
+              disabled={currentPage === totalPages || totalPages === 0}
+              onClick={() => handlePageChange(skip + limit)}
+              className="rounded-md border border-[#E0E4EC] bg-white px-4 py-2 text-[#374151] disabled:opacity-50"
+            >
+              Next
+            </button>
           </div>
         </div>
       </article>
