@@ -4,6 +4,7 @@ import { getAuthToken } from '@/utils/auth';
 export function useUser() {
   const [username, setUsername] = useState<string>('Admin User');
   const [initials, setInitials] = useState<string>('AU');
+  const [role, setRole] = useState<string>('admin');
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -24,6 +25,9 @@ export function useUser() {
             setUsername(data.username);
             setInitials(data.username.slice(0, 2).toUpperCase());
           }
+          if (data.role) {
+            setRole(data.role);
+          }
         }
       } catch (err) {
         console.error('Failed to fetch user', err);
@@ -33,5 +37,5 @@ export function useUser() {
     fetchUser();
   }, []);
 
-  return { username, initials };
+  return { username, initials, role };
 }

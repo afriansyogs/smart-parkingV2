@@ -88,17 +88,24 @@ const handleLogout = () => {
 
 export const Sidebar = () => {
   const pathname = usePathname();
-  const { username, initials } = useUser();
+  const { username, initials, role } = useUser();
+
+  const filteredNavItems = NAV_ITEMS.filter(item => {
+    if (item.label === 'Users Management' && role !== 'ADMIN') {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <aside className="hidden h-screen w-[260px] shrink-0 flex-col overflow-y-auto border-r border-[#C9D0DC] bg-[#FCFCFD] sm:flex">
       <div className="px-6 pb-10 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight text-[#0047C2]">Smart Parking</h1>
-        <p className="mt-1 text-sm text-[#53729c]">IOT & AI Architecture</p>
+        <h1 className="text-2xl font-bold tracking-tight text-[#0047C2]">SmartPark Pro</h1>
+        <p className="mt-1 text-sm text-[#4B5563] capitalize">{role} Terminal</p>
       </div>
 
       <nav className="flex-1">
-        {NAV_ITEMS.map((item) => {
+        {filteredNavItems.map((item) => {
           const isActive = pathname === item.href;
 
           return (

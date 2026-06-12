@@ -26,7 +26,8 @@ async def get_username(
     current_user: User = Depends(get_current_user)
 ):
     return {
-        "username": current_user.username
+        "username": current_user.username,
+        "role": current_user.role.value
     }
 
 
