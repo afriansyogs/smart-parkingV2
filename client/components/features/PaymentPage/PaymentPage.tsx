@@ -2,37 +2,35 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { getAuthToken, removeAuthToken } from '@/utils/auth';
+import { 
+  ClockIcon, 
+  CarIcon, 
+  SquareIcon, 
+  ArrowRightLeftIcon, 
+  QrCodeIcon, 
+  RotateCwIcon, 
+  CameraIcon, 
+  CameraOffIcon, 
+  AlertCircleIcon, 
+  TicketIcon, 
+  CreditCardIcon 
+} from 'lucide-react';
 
-const PAYMENT_DETAILS = [
-  { label: 'Entry Time', value: '14:30 PM', icon: 'entry' },
-  { label: 'Duration', value: '2h 15m', icon: 'clock' },
-  { label: 'Vehicle Type', value: 'Standard', icon: 'car' },
-] as const;
-
-function DetailIcon({ type }: { type: (typeof PAYMENT_DETAILS)[number]['icon'] }) {
+function DetailIcon({ type }: { type: 'entry' | 'clock' | 'car' | 'slot' }) {
   if (type === 'clock') {
-    return (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 2" />
-      </svg>
-    );
+    return <ClockIcon className="h-5 w-5" />;
   }
 
   if (type === 'car') {
-    return (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13h14l-1.5-4.5A3 3 0 0 0 14.7 6H9.3a3 3 0 0 0-2.8 2.5L5 13Z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13v4h2v-2h10v2h2v-4M8 13h.01M16 13h.01" />
-      </svg>
-    );
+    return <CarIcon className="h-5 w-5" />;
   }
 
-  return (
-    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M13 5h6v6M19 5l-8 8M5 8v11h11" />
-    </svg>
-  );
+  if (type === 'slot') {
+    return <SquareIcon className="h-5 w-5" />;
+  }
+
+  return <ArrowRightLeftIcon className="h-5 w-5" />;
 }
 
 interface ScannerFrameProps {
@@ -45,7 +43,7 @@ interface ScannerFrameProps {
 
 function ScannerFrame({ cameraActive, cameraError, isLoadingCamera, onStartCamera, videoRef }: ScannerFrameProps) {
   return (
-    <div className="relative h-[330px] w-[330px] max-w-full overflow-hidden rounded-md border-2 border-dashed border-[#D7DDE8] bg-[#101923]">
+    <div className="relative h-[280px] w-[280px] max-w-full overflow-hidden rounded-md border-2 border-dashed border-[#D7DDE8] bg-[#101923]">
       <video
         ref={videoRef}
         autoPlay
@@ -57,33 +55,30 @@ function ScannerFrame({ cameraActive, cameraError, isLoadingCamera, onStartCamer
       />
 
       {!cameraActive ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#101923] px-8 text-center">
-          <div className="mb-5 rounded-full bg-white/10 p-5">
-            <svg className="h-12 w-12 text-white/45" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path d="M4 4h5v5H4V4ZM15 4h5v5h-5V4ZM4 15h5v5H4v-5Z" />
-              <path d="M15 15h2v2h-2v-2ZM18 18h2v2h-2v-2ZM12 18h3v2h-3v-2ZM12 12h2v2h-2v-2Z" />
-            </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#101923] px-6 text-center">
+          <div className="mb-4 rounded-full bg-white/10 p-4">
+            <QrCodeIcon className="h-10 w-10 text-white/45" />
           </div>
-          <p className="text-sm font-medium text-white">{isLoadingCamera ? 'Opening camera...' : 'Camera preview is waiting'}</p>
-          <p className="mt-2 text-xs leading-5 text-white/60">
-            {cameraError ?? 'Allow camera access to show your live camera feed here.'}
+          <p className="text-xs font-medium text-white">{isLoadingCamera ? 'Opening camera...' : 'Camera is turned off'}</p>
+          <p className="mt-1.5 text-[11px] leading-4 text-white/60">
+            {cameraError ?? 'Turn on the camera to scan ticket QR codes.'}
           </p>
           <button
             onClick={onStartCamera}
-            className="mt-5 rounded-md bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+            className="mt-4 rounded-md bg-[#2563EB] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
             disabled={isLoadingCamera}
           >
-            {isLoadingCamera ? 'Starting...' : 'Activate Camera'}
+            {isLoadingCamera ? 'Starting...' : 'Turn On Camera'}
           </button>
         </div>
       ) : null}
 
       <div className="pointer-events-none absolute inset-0 bg-black/10" />
       <div className="pointer-events-none absolute inset-0">
-        <span className="absolute left-0 top-0 h-9 w-9 rounded-tl-lg border-l-4 border-t-4 border-[#2DD36F]" />
-        <span className="absolute right-0 top-0 h-9 w-9 rounded-tr-lg border-r-4 border-t-4 border-[#2DD36F]" />
-        <span className="absolute bottom-0 left-0 h-9 w-9 rounded-bl-lg border-b-4 border-l-4 border-[#2DD36F]" />
-        <span className="absolute bottom-0 right-0 h-9 w-9 rounded-br-lg border-b-4 border-r-4 border-[#2DD36F]" />
+        <span className="absolute left-0 top-0 h-8 w-8 rounded-tl-lg border-l-4 border-t-4 border-[#2DD36F]" />
+        <span className="absolute right-0 top-0 h-8 w-8 rounded-tr-lg border-r-4 border-t-4 border-[#2DD36F]" />
+        <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-4 border-l-4 border-[#2DD36F]" />
+        <span className="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-4 border-r-4 border-[#2DD36F]" />
       </div>
     </div>
   );
@@ -92,9 +87,17 @@ function ScannerFrame({ cameraActive, cameraError, isLoadingCamera, onStartCamer
 export default function PaymentPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isLoadingCamera, setIsLoadingCamera] = useState(false);
+  
+  const [ticketId, setTicketId] = useState('');
+  const [ticketIdInput, setTicketIdInput] = useState('');
+  const [ticketData, setTicketData] = useState<any | null>(null);
+  const [pendingTickets, setPendingTickets] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [paid, setPaid] = useState(false);
   const [transaction, setTransaction] = useState<{ id: string; time: string } | null>(null);
 
@@ -145,139 +148,421 @@ export default function PaymentPage() {
     }
   }, [stopCamera]);
 
+  const fetchPendingTickets = useCallback(async () => {
+    try {
+      const token = getAuthToken();
+      if (!token) return;
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${baseUrl}/api/v1/parking?status_filter=PENDING&limit=10`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (res.status === 401) {
+        removeAuthToken();
+        window.location.href = '/login';
+        return;
+      }
+
+      if (res.ok) {
+        const data = await res.json();
+        setPendingTickets(data.items || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch pending tickets:', err);
+    }
+  }, []);
+
+  const handleScanTicket = async (idToScan: string) => {
+    if (!idToScan.trim()) return;
+    setLoading(true);
+    setError(null);
+    setTicketData(null);
+    setPaid(false);
+    setTransaction(null);
+    try {
+      const token = getAuthToken();
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${baseUrl}/api/v1/parking/${idToScan.trim()}/scan`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (res.status === 401) {
+        removeAuthToken();
+        window.location.href = '/login';
+        return;
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.detail || 'Failed to scan ticket. Check ticket status or ID.');
+      }
+      const data = await res.json();
+      setTicketId(idToScan.trim());
+      setTicketData(data);
+    } catch (err: any) {
+      setError(err.message || 'An error occurred while scanning.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePayTicket = async () => {
+    if (!ticketId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const token = getAuthToken();
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${baseUrl}/api/v1/parking/${ticketId}/pay`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (res.status === 401) {
+        removeAuthToken();
+        window.location.href = '/login';
+        return;
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.detail || 'Failed to process payment.');
+      }
+      const data = await res.json();
+      setTicketData(data);
+      const txId = `TRX${Math.random().toString(36).slice(2, 9).toUpperCase()}`;
+      setTransaction({ id: txId, time: new Date().toLocaleString('id-ID') });
+      setPaid(true);
+      void fetchPendingTickets();
+    } catch (err: any) {
+      setError(err.message || 'An error occurred during payment.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetScanner = () => {
+    setTicketId('');
+    setTicketIdInput('');
+    setTicketData(null);
+    setPaid(false);
+    setTransaction(null);
+    setError(null);
+  };
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void startCamera();
     }, 0);
+    void fetchPendingTickets();
 
     return () => {
       window.clearTimeout(timer);
       stopCamera();
     };
-  }, [startCamera, stopCamera]);
+  }, [startCamera, stopCamera, fetchPendingTickets]);
+
+  const formatTime = (isoString: string) => {
+    if (!isoString) return '-';
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' ' + d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch {
+      return isoString;
+    }
+  };
+
+  const formatDuration = (hours: number | null) => {
+    if (hours === null || hours === undefined) return '-';
+    const totalMinutes = Math.round(hours * 60);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  };
 
   return (
     <section className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8 space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#111827]">Process Payment</h1>
-        <p className="mt-2 text-sm text-[#4B5563]">Scan ticket QR code to retrieve parking details.</p>
+        <p className="mt-2 text-sm text-[#4B5563]">Scan ticket QR code or select a pending ticket to calculate the payment amount due.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.85fr)]">
-        <article className="min-h-[690px] rounded-xl border border-[#303B4A] bg-[#263342] p-6 text-white shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
-              <span className={`h-2.5 w-2.5 rounded-full ${cameraActive ? 'bg-[#22C55E]' : 'bg-[#F59E0B]'}`} />
-              {cameraActive ? 'Camera Active' : 'Camera Standby'}
+        {/* Left column: Scanner and Manual Input */}
+        <article className="min-h-[690px] rounded-xl border border-[#303B4A] bg-[#263342] p-6 text-white shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
+                <span className={`h-2.5 w-2.5 rounded-full ${cameraActive ? 'bg-[#22C55E]' : 'bg-[#F59E0B]'}`} />
+                {cameraActive ? 'Camera Active' : 'Camera Standby'}
+              </div>
+              <div className="flex gap-2">
+                {cameraActive && (
+                  <button
+                    aria-label="Restart camera"
+                    onClick={startCamera}
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/15 cursor-pointer"
+                  >
+                    <RotateCwIcon className="h-5 w-5" />
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    if (cameraActive) {
+                      stopCamera();
+                    } else {
+                      void startCamera();
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer ${
+                    cameraActive ? 'bg-red-600 hover:bg-red-700' : 'bg-[#22C55E] hover:bg-[#1f9d4b]'
+                  }`}
+                >
+                  {cameraActive ? (
+                    <>
+                      <CameraOffIcon className="h-4 w-4" />
+                      Turn Off Camera
+                    </>
+                  ) : (
+                    <>
+                      <CameraIcon className="h-4 w-4" />
+                      Turn On Camera
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-            <button
-              aria-label="Restart camera"
-              onClick={startCamera}
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/15"
-            >
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                <path d="M9 7h6l2 3h2a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h2l2-3Z" />
-                <path d="M9 14a3 3 0 1 0 6 0 3 3 0 0 0-6 0ZM17 4l2 2-2 2M19 6h-5" />
-              </svg>
-            </button>
+
+            <div className="flex flex-col items-center justify-center pt-8 pb-4">
+              <ScannerFrame
+                cameraActive={cameraActive}
+                cameraError={cameraError}
+                isLoadingCamera={isLoadingCamera}
+                onStartCamera={startCamera}
+                videoRef={videoRef}
+              />
+              <p className="mt-4 max-w-xs text-center text-xs leading-5 text-[#D7DDE8]">
+                Align the QR code within the frame to automatically scan the ticket.
+              </p>
+            </div>
           </div>
 
-          <div className="flex h-[520px] flex-col items-center justify-center">
-            <ScannerFrame
-              cameraActive={cameraActive}
-              cameraError={cameraError}
-              isLoadingCamera={isLoadingCamera}
-              onStartCamera={startCamera}
-              videoRef={videoRef}
-            />
-            <p className="mt-8 max-w-xs text-center text-base leading-7 text-[#D7DDE8]">
-              Align the QR code within the frame to automatically scan the ticket.
-            </p>
+          {/* Manual input and pending ticket list */}
+          <div className="border-t border-white/10 pt-6 space-y-6">
+            <div>
+              <h3 className="text-sm font-semibold text-white/90 mb-3">Or Enter Ticket ID Manually</h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleScanTicket(ticketIdInput);
+                }}
+                className="flex gap-3"
+              >
+                <input
+                  type="text"
+                  value={ticketIdInput}
+                  onChange={(e) => setTicketIdInput(e.target.value)}
+                  placeholder="e.g. 5d5a22d3-1c4b-..."
+                  className="flex-1 rounded-md border border-white/20 bg-white/5 px-4 py-2 text-sm text-white placeholder-white/40 focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                />
+                <button
+                  type="submit"
+                  disabled={loading || !ticketIdInput.trim()}
+                  className="rounded-md bg-[#2563EB] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:bg-white/10 disabled:text-white/40 animate-pulse"
+                >
+                  {loading ? 'Scanning...' : 'Scan'}
+                </button>
+              </form>
+            </div>
+
+            {/* Quick Test List */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-white/90">Pending Tickets</h3>
+                <button 
+                  onClick={fetchPendingTickets} 
+                  className="text-xs text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
+                >
+                  Refresh list
+                </button>
+              </div>
+              {pendingTickets.length > 0 ? (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+                  {pendingTickets.map((ticket) => (
+                    <button
+                      key={ticket.id}
+                      onClick={() => {
+                        setTicketIdInput(ticket.id);
+                        void handleScanTicket(ticket.id);
+                      }}
+                      className="flex flex-col items-start rounded-md border border-white/10 bg-white/5 p-2.5 text-left transition hover:bg-white/10"
+                    >
+                      <span className="text-xs font-bold text-white truncate w-full">ID: {ticket.id.slice(0, 8)}...</span>
+                      <span className="text-[10px] text-white/60">Slot: {ticket.slot_parking}</span>
+                      <span className="text-[10px] text-white/60 truncate w-full">In: {formatTime(ticket.entry_time)}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-white/40">No pending tickets found. Create one using the Ticket Generator first!</p>
+              )}
+            </div>
           </div>
         </article>
 
-        <article className="relative overflow-hidden rounded-xl border border-[#E0E4EC] bg-white shadow-sm">
-          <span className="absolute -left-3 top-[105px] h-6 w-6 rounded-full border border-[#E0E4EC] bg-[#F4F6F8]" />
-          <span className="absolute -right-3 top-[105px] h-6 w-6 rounded-full border border-[#E0E4EC] bg-[#F4F6F8]" />
+        {/* Right column: Ticket Invoice Details */}
+        <article className="relative overflow-hidden rounded-xl border border-[#E0E4EC] bg-white shadow-sm flex flex-col justify-between">
+          <div>
+            <span className="absolute -left-3 top-[105px] h-6 w-6 rounded-full border border-[#E0E4EC] bg-[#F4F6F8]" />
+            <span className="absolute -right-3 top-[105px] h-6 w-6 rounded-full border border-[#E0E4EC] bg-[#F4F6F8]" />
 
-          <div className="border-b border-dashed border-[#D7DDE8] px-7 py-7">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-[#6B7280]">Ticket ID</p>
-                <p className="mt-1 text-xl font-bold text-[#111827]">#A102</p>
-              </div>
-              <span className={
-                `rounded-full px-4 py-1.5 text-xs font-medium ${paid ? 'border border-green-100 bg-green-50 text-green-700' : 'border border-[#F6C968] bg-[#FFF7D6] text-[#A44D00]'}`
-              }>
-                {paid ? 'Paid' : 'Pending'}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex min-h-[470px] flex-col justify-between px-7 py-8">
-            <div className="space-y-10">
-              {PAYMENT_DETAILS.map((item) => (
-                <div key={item.label} className="flex items-center justify-between gap-6">
-                  <div className="flex items-center gap-4 text-[#4B5563]">
-                    <DetailIcon type={item.icon} />
-                    <span className="text-sm">{item.label}</span>
-                  </div>
-                  <p className="text-sm font-medium text-[#111827]">{item.value}</p>
+            <div className="border-b border-dashed border-[#D7DDE8] px-7 py-7">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-[#6B7280]">Ticket ID</p>
+                  <p className="mt-1 text-xl font-bold text-[#111827] truncate max-w-[180px]">
+                    {ticketData ? `#${ticketData.id.slice(0, 8)}...` : '#------'}
+                  </p>
                 </div>
-              ))}
+                <span className={
+                  `rounded-full px-4 py-1.5 text-xs font-medium ${
+                    ticketData?.status === 'PAID' || paid 
+                      ? 'border border-green-100 bg-green-50 text-green-700' 
+                      : ticketData 
+                        ? 'border border-[#F6C968] bg-[#FFF7D6] text-[#A44D00]' 
+                        : 'border border-gray-200 bg-gray-50 text-gray-500'
+                  }`
+                }>
+                  {ticketData?.status === 'PAID' || paid ? 'Paid' : ticketData ? 'Pending' : 'Standby'}
+                </span>
+              </div>
             </div>
 
-            <div>
-              {!paid ? (
-                <>
-                  <div className="mb-7 border-t border-[#E0E4EC] pt-7">
-                    <div className="flex items-end justify-between gap-4">
-                      <p className="text-sm text-[#4B5563]">Total Amount</p>
-                      <p className="text-3xl font-bold text-[#2563EB]">Rp11.250</p>
-                    </div>
+            {/* Error alerts */}
+            {error && (
+              <div className="mx-7 mt-6 rounded-md bg-red-50 p-4 border border-red-200 animate-shake">
+                <div className="flex">
+                  <div className="shrink-0">
+                    <AlertCircleIcon className="h-5 w-5 text-red-400" />
                   </div>
-                  <button
-                    onClick={() => {
-                      const id = `TRX${Math.random().toString(36).slice(2, 9).toUpperCase()}`;
-                      setTransaction({ id, time: new Date().toLocaleString('id-ID') });
-                      setPaid(true);
-                    }}
-                    className="flex w-full items-center justify-center gap-3 rounded-md bg-[#2563EB] px-6 py-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]"
-                  >
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                      <rect x="3" y="6" width="18" height="12" rx="2" />
-                      <path d="M3 10h18M7 14h4" />
-                    </svg>
-                    Pay Now
-                  </button>
-                </>
+                  <div className="ml-3">
+                    <h3 className="text-sm font-medium text-red-800">Scan Error</h3>
+                    <p className="mt-1 text-xs text-red-700">{error}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Ticket details contain */}
+            <div className="px-7 py-8">
+              {ticketData ? (
+                <div className="space-y-8 animate-fadeIn">
+                  <div className="flex items-center justify-between gap-6">
+                    <div className="flex items-center gap-4 text-[#4B5563]">
+                      <DetailIcon type="slot" />
+                      <span className="text-sm">Assigned Slot</span>
+                    </div>
+                    <p className="text-sm font-semibold text-[#111827]">Slot {ticketData.slot_parking}</p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-6">
+                    <div className="flex items-center gap-4 text-[#4B5563]">
+                      <DetailIcon type="entry" />
+                      <span className="text-sm">Entry Time</span>
+                    </div>
+                    <p className="text-sm font-medium text-[#111827]">{formatTime(ticketData.entry_time)}</p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-6">
+                    <div className="flex items-center gap-4 text-[#4B5563]">
+                      <DetailIcon type="clock" />
+                      <span className="text-sm">Duration Parking</span>
+                    </div>
+                    <p className="text-sm font-medium text-[#111827]">
+                      {formatDuration(ticketData.duration_parking)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-6">
+                    <div className="flex items-center gap-4 text-[#4B5563]">
+                      <DetailIcon type="car" />
+                      <span className="text-sm">Vehicle Type</span>
+                    </div>
+                    <p className="text-sm font-medium text-[#111827]">Standard</p>
+                  </div>
+                </div>
               ) : (
-                <div className="space-y-4">
-                  <div className="mb-7 border-t border-[#E0E4EC] pt-7">
-                    <div className="flex items-end justify-between gap-4">
-                      <div>
-                        <p className="text-sm text-[#4B5563]">Payment Successful</p>
-                        <p className="text-xs text-[#4B5563]">{transaction?.time}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-3xl font-bold text-[#10B981]">Rp11.250</p>
-                        <p className="text-xs text-[#6B7280]">Receipt: {transaction?.id}</p>
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      // Reset to allow another payment or re-scan
-                      setPaid(false);
-                      setTransaction(null);
-                    }}
-                    className="w-full px-4 py-3 bg-white border border-[#E0E4EC] text-[#1F2937] font-semibold rounded-lg hover:bg-[#F4F6F8] transition"
-                  >
-                    Done
-                  </button>
+                <div className="flex flex-col items-center justify-center py-12 text-center text-[#6B7280]">
+                  <TicketIcon className="h-12 w-12 text-gray-300 mb-4 animate-bounce" />
+                  <p className="text-sm font-medium">No ticket scanned yet</p>
+                  <p className="mt-1 text-xs text-gray-400 max-w-[200px]">Scan a QR code or enter an ID manually to retrieve details.</p>
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Bottom Payment Actions */}
+          <div className="p-7 border-t border-gray-100 bg-gray-50/50">
+            {ticketData && !paid && ticketData.status !== 'PAID' ? (
+              <>
+                <div className="mb-7">
+                  <div className="flex items-end justify-between gap-4">
+                    <p className="text-sm text-[#4B5563]">Total Amount</p>
+                    <p className="text-3xl font-bold text-[#2563EB]">
+                      Rp{(ticketData.price || 0).toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-[11px] text-right text-gray-400">Rate: Rp5.000 / hour (rounded up)</p>
+                </div>
+                <button
+                  onClick={handlePayTicket}
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-3 rounded-md bg-[#2563EB] px-6 py-4 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#1D4ED8] active:scale-[0.98] disabled:bg-gray-300"
+                >
+                  <CreditCardIcon className="h-5 w-5" />
+                  {loading ? 'Processing...' : 'Pay Now'}
+                </button>
+              </>
+            ) : ticketData && (paid || ticketData.status === 'PAID') ? (
+              <div className="space-y-4">
+                <div className="mb-7">
+                  <div className="flex items-end justify-between gap-4 animate-fadeIn">
+                    <div>
+                      <p className="text-sm font-semibold text-[#10B981]">Payment Successful</p>
+                      <p className="text-xs text-gray-500">{transaction?.time || 'Just now'}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-3xl font-bold text-[#10B981]">
+                        Rp{(ticketData.price || 0).toLocaleString('id-ID')}
+                      </p>
+                      <p className="text-xs text-gray-400">Receipt: {transaction?.id || 'TRX-PAID'}</p>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={resetScanner}
+                  className="w-full px-4 py-3 bg-white border border-[#E0E4EC] text-[#1F2937] font-semibold rounded-lg hover:bg-[#F4F6F8] transition"
+                >
+                  Scan Next Ticket
+                </button>
+              </div>
+            ) : (
+              <button
+                disabled
+                className="flex w-full items-center justify-center gap-3 rounded-md bg-gray-150 px-6 py-4 text-sm font-semibold text-gray-400 border border-gray-200 cursor-not-allowed"
+              >
+                Waiting for scan
+              </button>
+            )}
           </div>
         </article>
       </div>

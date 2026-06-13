@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getAuthToken } from '@/utils/auth';
+import { getAuthToken, removeAuthToken } from '@/utils/auth';
 
 export function useUser() {
   const [username, setUsername] = useState<string>('Admin User');
@@ -18,6 +18,12 @@ export function useUser() {
             'Authorization': `Bearer ${token}`
           }
         });
+
+        if (res.status === 401) {
+          removeAuthToken();
+          window.location.href = '/login';
+          return;
+        }
 
         if (res.ok) {
           const data = await res.json();
