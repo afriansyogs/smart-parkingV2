@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+import math
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -93,7 +94,7 @@ async def get_all_tickets(
     total = count_result.scalar() or 0
     
     result = await db.execute(
-        select(Ticket).where(where_clause).offset(skip).limit(limit)
+        select(Ticket).where(where_clause).offset(skip).limit(limit).order_by(Ticket.updated_at.desc())
     )
     tickets = result.scalars().all()
     
@@ -171,6 +172,91 @@ async def update_ticket(
             )
         ticket.status = TicketStatusEnum(ticket_data.status)
     
+    await db.commit()
+    await db.refresh(ticket)
+    
+    return ticket
+
+# payment 
+@router.post(
+    "/{ticket_id}/scan",
+    response_model=TicketResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Scan parking ticket and calculate fee",
+    description="Calculates the parking duration and amount due for a ticket ID. If already paid, returns an error. Requires admin or staff privileges.",
+)
+async def scan_ticket(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_authorized_user)
+) -> Ticket:
+    result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
+    ticket = result.scalars().first()
+    
+    if not ticket:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Ticket with ID '{ticket_id}' not found."
+        )
+        
+    if ticket.status == TicketStatusEnum.PAID:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ticket has already been paid and cannot be scanned again."
+        )
+        
+    # Calculate duration and fee
+    entry_time = ticket.entry_time
+    if entry_time.tzinfo is None:
+        entry_time = entry_time.replace(tzinfo=timezone.utc)
+        
+    current_time = datetime.now(timezone.utc)
+    duration_seconds = (current_time - entry_time).total_seconds()
+    duration_hours = max(0.0, duration_seconds / 3600.0)
+    
+    # Round up to next full hour
+    hours_charged = math.ceil(duration_hours)
+    if hours_charged <= 0:
+        hours_charged = 1
+        
+    price = hours_charged * 5000
+    
+    # Update ticket details in database
+    ticket.exit_time = current_time
+    ticket.duration_parking = duration_hours
+    ticket.price = price
+    
+    db.add(ticket)
+    await db.commit()
+    await db.refresh(ticket)
+    
+    return ticket
+
+
+@router.post(
+    "/{ticket_id}/pay",
+    response_model=TicketResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Pay parking ticket",
+    description="Marks a ticket as PAID. Requires admin or staff privileges.",
+)
+async def pay_ticket(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_authorized_user)
+) -> Ticket:
+    result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
+    ticket = result.scalars().first()
+    
+    if not ticket:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Ticket with ID '{ticket_id}' not found."
+        )
+        
+    ticket.status = TicketStatusEnum.PAID
+    
+    db.add(ticket)
     await db.commit()
     await db.refresh(ticket)
     
