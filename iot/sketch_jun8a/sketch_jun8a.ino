@@ -2,10 +2,12 @@
 #include <ESP32Servo.h>
 
 const int servoPin = 13;
+const int servoOutPin = 5;
 const int buttonPin = 33;
 const int angleClose = 0;
 const int angleOpen = 90;
 const int irGatePin = 27;
+const int irGateOutPin = 34;
 
 const int jumlahSlot = 3;
 bool mobilSedangLewat = false;
@@ -18,6 +20,7 @@ const int ledHijauPins[jumlahSlot] = {2, 14, 25};
 const int ledMerahPins[jumlahSlot] = {4, 32, 26};
 
 Servo gateServo;
+Servo gateServoOut;
 LiquidCrystal_I2C lcd(0x27, 16, 2); 
 
 void setGate(int angle) {
@@ -28,6 +31,7 @@ void setGate(int angle) {
 
 void setup() {
   Serial.begin(115200);
+  Serial.setTimeout(10);
 
   for (int i = 0; i < jumlahSlot; i++) {
     pinMode(irSlotPins[i], INPUT);
@@ -37,9 +41,13 @@ void setup() {
 
   gateServo.attach(servoPin);
   setGate(angleClose);
+
+  gateServoOut.attach(servoOutPin);
+  gateServoOut.write(angleClose);
   
   pinMode(buttonPin, INPUT_PULLUP);
   pinMode(irGatePin, INPUT); 
+  pinMode(irGateOutPin, INPUT);
 
   lcd.init();
   lcd.backlight(); 
@@ -99,6 +107,19 @@ void loop() {
   int statusIRGate = digitalRead(irGatePin);
   if(statusIRGate == LOW && gerbangTerbuka) {
     setGate(angleClose); 
+  }
+
+  int statusIROut = digitalRead(irGateOutPin);
+  if (statusIROut == LOW) {
+    gateServoOut.write(angleClose);
+  }
+
+  if (Serial.available() > 0) {
+    String dataInput = Serial.readString();
+    dataInput.trim();
+    if (dataInput.indexOf("\"gate_out\":1") >= 0 || dataInput.indexOf("\"pay\":1") >= 0) {
+      gateServoOut.write(angleOpen);
+    }
   }
 
   lcd.clear();
