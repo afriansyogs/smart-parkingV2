@@ -18,7 +18,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip);
 
 interface ParkingBay {
   id: string;
-  status: 'available' | 'occupied';
+  status: 'available' | 'occupied' | 'disconnected';
   description: string;
   duration?: string;
 }
@@ -32,30 +32,40 @@ interface ActivityLog {
 
 function ParkingBayCard({ bay }: { bay: ParkingBay }) {
   const isOccupied = bay.status === 'occupied';
+  const isDisconnected = bay.status === 'disconnected';
+
+  let borderStyle = 'border-dashed border-[#D9DEE8]';
+  if (isOccupied) {
+    borderStyle = 'border-[#E6E8EC] border-t-[#EF4444] border-t-4';
+  } else if (isDisconnected) {
+    borderStyle = 'border-[#E6E8EC] border-t-[#F59E0B] border-t-4';
+  }
 
   return (
     <article
-      className={`relative min-h-[220px] rounded-lg border bg-white p-5 shadow-sm ${
-        isOccupied ? 'border-[#E6E8EC] border-t-[#EF4444] border-t-4' : 'border-dashed border-[#D9DEE8]'
-      }`}
+      className={`relative min-h-[220px] rounded-lg border bg-white p-5 shadow-sm ${borderStyle}`}
     >
       <div className="flex items-start justify-between gap-4">
-        <h3 className={`text-xl font-semibold ${isOccupied ? 'text-[#111827]' : 'text-[#4B5563]'}`}>
+        <h3 className={`text-xl font-semibold ${isOccupied ? 'text-[#111827]' : isDisconnected ? 'text-[#9CA3AF]' : 'text-[#4B5563]'}`}>
           Slot {bay.id}
         </h3>
         <span
           className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold uppercase ${
-            isOccupied ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#D1FAE5] text-[#065F46]'
+            isOccupied
+              ? 'bg-[#FEE2E2] text-[#B91C1C]'
+              : isDisconnected
+              ? 'bg-[#FEF3C7] text-[#D97706]'
+              : 'bg-[#D1FAE5] text-[#065F46]'
           }`}
         >
-          <span className={`h-1.5 w-1.5 rounded-full ${isOccupied ? 'bg-[#EF4444]' : 'bg-[#10B981]'}`} />
-          {isOccupied ? 'Occupied' : 'Available'}
+          <span className={`h-1.5 w-1.5 rounded-full ${isOccupied ? 'bg-[#EF4444]' : isDisconnected ? 'bg-[#F59E0B]' : 'bg-[#10B981]'}`} />
+          {isOccupied ? 'Occupied' : isDisconnected ? 'No Sensor' : 'Available'}
         </span>
       </div>
 
       <div className="mt-10 flex flex-col items-center justify-center text-center">
-        <CarIcon className={`h-14 w-14 ${isOccupied ? 'text-[#111827]' : 'text-[#B7BBC5]'}`} />
-        <p className={`mt-5 text-sm font-medium ${isOccupied ? 'text-[#EF4444]' : 'text-[#4B5563]'}`}>
+        <CarIcon className={`h-14 w-14 ${isOccupied ? 'text-[#111827]' : isDisconnected ? 'text-[#D1D5DB]' : 'text-[#B7BBC5]'}`} />
+        <p className={`mt-5 text-sm font-medium ${isOccupied ? 'text-[#EF4444]' : isDisconnected ? 'text-[#F59E0B]' : 'text-[#4B5563]'}`}>
           {bay.description}
         </p>
         {bay.duration ? (
@@ -93,8 +103,16 @@ export default function DashboardPage() {
   const totalCar = wsData?.totalCar ?? 0;
   const availableSlots = wsData?.availableSlot ?? 100;
 
-  const STATIC_SLOTS = ['A', 'B', 'C'];
+  const STATIC_SLOTS = ['1', '2', '3'];
   const parkingBays: ParkingBay[] = STATIC_SLOTS.map((slotId) => {
+    if (wsData && wsData.hardware_connected === false) {
+      return {
+        id: slotId,
+        status: 'disconnected',
+        description: 'Not Connected to IoT',
+      };
+    }
+
     // Backend only returns occupied slots
     const occupiedSlot = wsData?.smartParkingArea.find(s => s.slot_parking === slotId);
     

@@ -9,6 +9,8 @@ class Config:
     PORT: str = os.getenv("PORT", "")
     ALGORITHM: str = os.getenv("ALGORITHM", "HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+    SERIAL_PORT: str = os.getenv("SERIAL_PORT", "/dev/ttyUSB0")
+    SERIAL_BAUDRATE: int = int(os.getenv("SERIAL_BAUDRATE", "115200"))
 
     @classmethod
     def validate(cls) -> None:
