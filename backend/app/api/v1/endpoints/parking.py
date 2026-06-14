@@ -260,6 +260,14 @@ async def pay_ticket(
     await db.commit()
     await db.refresh(ticket)
     
+    # Trigger open exit gate servo
+    try:
+        from app.services.serial import send_serial_data
+        await send_serial_data('{"gate_out":1}\n')
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Failed to send gate_out serial trigger: {e}")
+        
     return ticket
 
 

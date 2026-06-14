@@ -3,6 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { getAuthToken, removeAuthToken } from '@/utils/auth';
+
+declare global {
+  interface Window {
+    jsQR?: (
+      data: Uint8ClampedArray,
+      width: number,
+      height: number,
+      options?: { inversionAttempts?: string }
+    ) => { data: string } | null;
+  }
+}
 import { 
   ClockIcon, 
   CarIcon, 
@@ -270,6 +281,66 @@ export default function PaymentPage() {
       stopCamera();
     };
   }, [startCamera, stopCamera, fetchPendingTickets]);
+
+  // Scanner decode QR code using jsQR
+  useEffect(() => {
+    let active = true;
+    let animationFrameId: number;
+
+    // Load jsQR if needed
+    if (typeof window !== 'undefined' && !window.jsQR) {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      script.async = true;
+      document.body.appendChild(script);
+    }
+
+    const scanLoop = () => {
+      if (!active) return;
+
+      if (
+        cameraActive &&
+        videoRef.current &&
+        videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA
+      ) {
+        const video = videoRef.current;
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+          if (window.jsQR) {
+            const code = window.jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: 'dontInvert',
+            });
+
+            if (code && code.data) {
+              console.log('Successfully scanned QR Code:', code.data);
+              stopCamera();
+              void handleScanTicket(code.data);
+              active = false;
+              return;
+            }
+          }
+        }
+      }
+
+      animationFrameId = requestAnimationFrame(scanLoop);
+    };
+
+    if (cameraActive) {
+      animationFrameId = requestAnimationFrame(scanLoop);
+    }
+
+    return () => {
+      active = false;
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [cameraActive, stopCamera]);
 
   const formatTime = (isoString: string) => {
     if (!isoString) return '-';
