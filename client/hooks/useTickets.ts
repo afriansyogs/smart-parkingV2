@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getAuthToken } from '@/utils/auth';
+import { getAuthToken, removeAuthToken } from '@/utils/auth';
 
 export interface Ticket {
   id: string;
@@ -52,6 +52,12 @@ export function useTickets(skip: number, limit: number, search: string, statusFi
           'Authorization': `Bearer ${token}`
         }
       });
+
+      if (res.status === 401) {
+        removeAuthToken();
+        window.location.href = '/login';
+        return;
+      }
 
       if (!res.ok) {
         throw new Error('Failed to fetch tickets');

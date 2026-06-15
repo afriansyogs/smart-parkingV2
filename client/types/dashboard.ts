@@ -86,6 +86,7 @@ export interface WebSocketDashboardPayload {
   recentLog: DashboardRecentLog[];
   totalRevenue: number;
   totalCar: number;
+  hardware_connected: boolean;
 }
 
 export interface AnalyticsDataPoint {

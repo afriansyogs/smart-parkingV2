@@ -12,7 +12,7 @@ class AnalyticResponse(BaseModel):
     data: List[AnalyticDataPoint]
 
 class ParkingSlotStatus(BaseModel):
-    slot_parking: int
+    slot_parking: str
     status: str
 
 class RecentLog(BaseModel):
@@ -28,6 +28,7 @@ class DashboardPayload(BaseModel):
     recentLog: List[RecentLog]
     totalRevenue: int
     totalCar: int
+    hardware_connected: bool
 
 class WebSocketMessage(BaseModel):
     type: str

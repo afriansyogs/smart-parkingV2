@@ -27,14 +27,15 @@ async def get_7_days_analytics(
 
     stmt = (
         select(
-            func.date(Ticket.entry_time).label("date"),
+            func.date(Ticket.exit_time).label("date"),
             func.coalesce(func.sum(Ticket.price), 0).label("total_revenue"),
             func.count(Ticket.id).label("total_cars")
         )
-        .where(Ticket.entry_time >= start_date)
+        .where(Ticket.exit_time >= start_date)
+        .where(Ticket.exit_time < today + timedelta(days=1))
         .where(Ticket.status == TicketStatusEnum.PAID)
-        .group_by(func.date(Ticket.entry_time))
-        .order_by(func.date(Ticket.entry_time))
+        .group_by(func.date(Ticket.exit_time))
+        .order_by(func.date(Ticket.exit_time))
     )
     result = await db.execute(stmt)
     rows = result.all()

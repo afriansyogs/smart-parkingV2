@@ -61,7 +61,7 @@ export function TicketDetails({ ticketData, onStopScanning }: TicketDetailsProps
       {/* Total Amount */}
       <div className="bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] rounded-xl p-6 text-white">
         <p className="text-sm font-medium opacity-90 mb-1">Total Amount</p>
-        <p className="text-4xl font-bold mb-2">Rp{Math.floor(amount * 10000).toLocaleString('id-ID')}</p>
+        <p className="text-4xl font-bold mb-2">Rp{Math.floor(parseFloat(amount) * 10000).toLocaleString('id-ID')}</p>
         <p className="text-xs opacity-75">IDR / Jam</p>
       </div>
 
