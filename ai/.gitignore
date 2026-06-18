@@ -18,5 +18,4 @@ __pycache__/
 Thumbs.db
 
 *.bak
-yolo26n.pt
-yolov8n.pt
+*.pt
