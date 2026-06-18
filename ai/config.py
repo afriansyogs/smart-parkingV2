@@ -8,6 +8,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent
 MODEL_DIR = BASE_DIR / "model"
 MODEL_PATH = MODEL_DIR / "best.pt"
+DATASET_DIR = MODEL_DIR / "dataset"
 SLOTS_FILE = BASE_DIR / "parking_slots.json"
 SCREENSHOTS_DIR = BASE_DIR / "screenshots"
 
@@ -16,6 +17,9 @@ ROBOFLOW_WORKSPACE = "rifat-rachim-khatami-fasha"
 ROBOFLOW_PROJECT = "hotwheels-object-detection"
 ROBOFLOW_VERSION = 10
 MODEL_FORMAT = "yolov8"
+BASE_MODEL = "yolov8s.pt"  
+DEFAULT_EPOCHS = 100       
+DEFAULT_IMGSZ = 640        
 
 
 CONF_THRESH = 0.70
