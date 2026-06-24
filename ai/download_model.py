@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """
 Download Hotwheels dataset from Roboflow and train YOLOv8 model.
 
