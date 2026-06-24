@@ -4,19 +4,27 @@
 const int servoPin = 13;
 const int servoOutPin = 5;
 const int buttonPin = 33;
-const int angleClose = 0;
-const int angleOpen = 90;
 const int irGatePin = 27;
 const int irGateOutPin = 34;
+
+const int angleClose = 0;
+const int angleOpen = 90;
+
+// config servo out 360 
+const int kecepatanBuka = 180;
+const int kecepatanTutup = 0;
+const int servoBerhenti = 90;
+const int delayRotasi90 = 125;
 
 const int jumlahSlot = 3;
 bool mobilSedangLewat = false;
 int slotTersedia = jumlahSlot;
-bool gerbangTerbuka = false;
+
+bool gerbangTerbuka = false;     
+bool gerbangOutTerbuka = false;  
 
 const int irSlotPins[jumlahSlot] = {18, 19, 23};
-
-const int ledHijauPins[jumlahSlot] = {2, 14, 25};
+const int ledHijauPins[jumlahSlot] = {17, 14, 25};
 const int ledMerahPins[jumlahSlot] = {4, 32, 26};
 
 Servo gateServo;
@@ -27,6 +35,18 @@ void setGate(int angle) {
   gateServo.write(angle);
   delay(1000);
   gerbangTerbuka = (angle == angleOpen);
+}
+
+void setGateOut(bool buka) {
+  if (buka) {
+    gateServoOut.write(kecepatanBuka);
+    delay(delayRotasi90);
+    gateServoOut.write(servoBerhenti);
+  } else {
+    gateServoOut.write(kecepatanTutup);
+    delay(delayRotasi90);
+    gateServoOut.write(servoBerhenti);
+  }
 }
 
 void setup() {
@@ -43,7 +63,7 @@ void setup() {
   setGate(angleClose);
 
   gateServoOut.attach(servoOutPin);
-  gateServoOut.write(angleClose);
+  gateServoOut.write(servoBerhenti); 
   
   pinMode(buttonPin, INPUT_PULLUP);
   pinMode(irGatePin, INPUT); 
@@ -54,17 +74,10 @@ void setup() {
   lcd.setCursor(0, 0);
   lcd.print("Sistem Parkir");
 
-  digitalWrite(16, HIGH);
-
   pinMode(25, OUTPUT);
   pinMode(26, OUTPUT);
 
-  digitalWrite(14, HIGH);
-  digitalWrite(32, HIGH);
-
-  digitalWrite(25, HIGH);
-  digitalWrite(26, HIGH);
-  delay(5000);
+  delay(2000);
 }
 
 void loop() {
@@ -101,7 +114,6 @@ void loop() {
     setGate(angleOpen);
     Serial.println("{\"button\":1}");
     delay(500);
-    gerbangTerbuka = true;
   }
   
   int statusIRGate = digitalRead(irGatePin);
@@ -110,15 +122,30 @@ void loop() {
   }
 
   int statusIROut = digitalRead(irGateOutPin);
-  if (statusIROut == LOW) {
-    gateServoOut.write(angleClose);
+  
+  if (gerbangOutTerbuka) {
+    if (statusIROut == LOW) {
+      mobilSedangLewat = true; 
+    } 
+    else if (statusIROut == HIGH && mobilSedangLewat) {
+      setGateOut(false);
+      gerbangOutTerbuka = false;
+      mobilSedangLewat = false; 
+    }
   }
 
   if (Serial.available() > 0) {
     String dataInput = Serial.readString();
     dataInput.trim();
+
+    Serial.print("[DEBUG] Saya menerima: ");
+    Serial.println(dataInput);
+
     if (dataInput.indexOf("\"gate_out\":1") >= 0 || dataInput.indexOf("\"pay\":1") >= 0) {
-      gateServoOut.write(angleOpen);
+      if (!gerbangOutTerbuka) { 
+        setGateOut(true);
+        gerbangOutTerbuka = true;
+      }
     }
   }
 
