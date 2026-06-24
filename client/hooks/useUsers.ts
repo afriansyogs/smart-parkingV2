@@ -51,8 +51,9 @@ export function useUsers(skip: number, limit: number, role: string, search: stri
 
       const json: PaginatedUserResponse = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred';
+      setError(message);
     } finally {
       setLoading(false);
     }
