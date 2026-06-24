@@ -5,7 +5,9 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useUser } from '@/hooks/useUser';
 import { removeAuthToken } from '@/utils/auth';
-import { LogOutIcon } from 'lucide-react';
+import { LogOutIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import Image from 'next/image';
+import { useSidebar } from '@/context/SidebarContext';
 
 interface NavItem {
   href: string;
@@ -89,6 +91,7 @@ const handleLogout = () => {
 export const Sidebar = () => {
   const pathname = usePathname();
   const { username, initials, role } = useUser();
+  const { isCollapsed, toggle } = useSidebar();
 
   const filteredNavItems = NAV_ITEMS.filter(item => {
     if (item.label === 'Users Management' && role !== 'ADMIN') {
@@ -98,13 +101,38 @@ export const Sidebar = () => {
   });
 
   return (
-    <aside className="hidden h-screen w-[260px] shrink-0 flex-col overflow-y-auto border-r border-[#C9D0DC] bg-[#FCFCFD] sm:flex">
-      <div className="px-6 pb-10 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight text-[#0047C2]">SmartPark Pro</h1>
-        <p className="mt-1 text-sm text-[#4B5563] capitalize">{role} Terminal</p>
+    <aside 
+      className={`h-screen shrink-0 flex flex-col overflow-y-auto border-r border-[#C9D0DC] bg-[#FCFCFD] transition-all duration-300 ease-in-out ${
+        isCollapsed ? 'w-[260px] sm:w-[72px]' : 'w-[260px]'
+      }`}
+    >
+      {/* Sidebar Header */}
+      <div className={`flex items-center justify-between px-4 pb-8 pt-8 ${isCollapsed ? 'flex-col gap-4' : 'flex-row'}`}>
+        <div className="flex items-center gap-2 overflow-hidden">
+          <Image 
+            width={40} 
+            height={40} 
+            src="/cr.png" 
+            alt="SmartPark Logo" 
+            className="shrink-0 transition-transform duration-300 hover:scale-105" 
+          />
+          {!isCollapsed && (
+            <h1 className="text-xl font-bold tracking-tight text-[#0047C2] truncate transition-opacity duration-300">
+              SmartPark
+            </h1>
+          )}
+        </div>
+        <button 
+          onClick={toggle}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E8EC] bg-white text-[#4B5563] shadow-sm hover:bg-[#F4F6F8] hover:text-[#111827] transition-colors cursor-pointer"
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+        </button>
       </div>
 
-      <nav className="flex-1">
+      {/* Navigation */}
+      <nav className="flex-1 space-y-1 py-4">
         {filteredNavItems.map((item) => {
           const isActive = pathname === item.href;
 
@@ -112,43 +140,63 @@ export const Sidebar = () => {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex items-center gap-4 px-6 py-4 text-sm font-medium transition-colors ${
+              title={isCollapsed ? item.label : undefined}
+              className={`relative flex items-center gap-4 px-6 py-4 text-sm font-medium transition-all duration-200 ${
                 isActive
                   ? 'bg-[#EFF6FF] text-[#0047C2]'
                   : 'text-[#374151] hover:bg-[#F4F6F8] hover:text-[#111827]'
-              }`}
+              } ${isCollapsed ? 'justify-center px-0' : ''}`}
             >
               {isActive ? <span className="absolute left-0 top-0 h-full w-1 bg-[#0047C2]" /> : null}
-              <span className={isActive ? 'text-[#0047C2]' : 'text-[#4B5563]'}>{item.icon}</span>
-              <span>{item.label}</span>
+              <span className={`shrink-0 transition-transform duration-200 ${isActive ? 'text-[#0047C2]' : 'text-[#4B5563]'}`}>
+                {item.icon}
+              </span>
+              {!isCollapsed && (
+                <span className="truncate transition-opacity duration-200">{item.label}</span>
+              )}
             </Link>
           );
         })}
       </nav>
-
-      <div className="px-6 pb-7">
-        <div className="border-t border-[#E6E8EC] pt-5">
-          <div className="mt-5 flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E7EEF0] text-sm font-semibold text-[#111827]">
-              {initials}
+      {/* Profile & Logout Section */}
+      <div className={`px-4 pb-6 transition-all duration-300 ${isCollapsed ? 'pt-2' : 'pt-4'}`}>
+        <div className="border-t border-[#E6E8EC] pt-4">
+          <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`} title={isCollapsed ? `${username} (${role.toUpperCase()})` : undefined}>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E7EEF0] text-sm font-semibold text-[#111827] transition-all hover:ring-2 hover:ring-[#0047C2]/20">
               {initials}
             </div>
-            <div>
-              <p className="text-sm font-medium text-[#111827]">{username}</p>
-              <p className="text-sm font-medium text-[#111827]">{username}</p>
-              <p className="flex items-center gap-1 text-xs text-[#10B981]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                Online
-              </p>
-            </div>
+            {!isCollapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-[#111827] truncate">{username}</p>
+                <p className="flex items-center gap-1 text-xs text-[#10B981]">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
+                  Online
+                </p>
+              </div>
+            )}
           </div>
-          <div className="mt-5 flex items-center gap-3">
-            <button onClick={handleLogout} className="w-full flex px-4 py-2 rounded-md items-center justify-center text-sm font-medium bg-[#0047C2] border border-[#0047C2] text-white hover:text-[#0047C2] hover:bg-white transition-colors cursor-pointer">
-              <LogOutIcon className="h-5 w-5" /> <span className='ps-2'>Logout</span>
-            </button>
+          <div className="mt-4">
+            {isCollapsed ? (
+              <button 
+                onClick={handleLogout} 
+                title="Logout"
+                className="flex h-10 w-full items-center justify-center rounded-lg bg-[#0047C2] text-white hover:bg-white hover:text-[#0047C2] border border-[#0047C2] transition-colors cursor-pointer"
+                aria-label="Logout"
+              >
+                <LogOutIcon className="h-5 w-5" />
+              </button>
+            ) : (
+              <button 
+                onClick={handleLogout} 
+                className="w-full flex px-4 py-2.5 rounded-lg items-center justify-center text-sm font-medium bg-[#0047C2] border border-[#0047C2] text-white hover:text-[#0047C2] hover:bg-white transition-colors cursor-pointer"
+              >
+                <LogOutIcon className="h-4 w-4" /> <span className='ps-2'>Logout</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
     </aside>
   );
 };
+

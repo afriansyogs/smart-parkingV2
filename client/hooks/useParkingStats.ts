@@ -33,8 +33,9 @@ export function useParkingStats() {
 
       const json: ParkingSummaryResponse = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred';
+      setError(message);
     } finally {
       setLoading(false);
     }

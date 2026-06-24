@@ -214,14 +214,12 @@ async def scan_ticket(
     duration_seconds = (current_time - entry_time).total_seconds()
     duration_hours = max(0.0, duration_seconds / 3600.0)
     
-    # Round up to next full hour
     hours_charged = math.ceil(duration_hours)
     if hours_charged <= 0:
         hours_charged = 1
         
     price = hours_charged * 5000
     
-    # Update ticket details in database
     ticket.exit_time = current_time
     ticket.duration_parking = duration_hours
     ticket.price = price
