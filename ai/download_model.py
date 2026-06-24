@@ -1,14 +1,11 @@
-#!/usr/bin/env python3
 """
-download_model.py — Download Hotwheels dataset from Roboflow and train YOLOv8 model.
+Download Hotwheels dataset from Roboflow and train YOLOv8 model.
 
 Usage:
     python download_model.py                  # Uses API key from .env
     python download_model.py --api-key KEY    # Uses provided API key directly
     python download_model.py --epochs 30      # Custom number of training epochs
     python download_model.py --validate-only  # Only validate existing model
-
-The trained model is saved to model/best.pt in YOLOv8 format.
 """
 
 import argparse
@@ -124,7 +121,7 @@ def train_model(data_yaml: Path, epochs: int, imgsz: int) -> None:
     print(f"Image size: {imgsz}")
     print(f"Dataset: {data_yaml}")
     print()
-    print("Training started... (this may take a few minutes)")
+    print("Training started... (this may take a while)")
     print()
 
     model = YOLO(BASE_MODEL)
@@ -138,8 +135,35 @@ def train_model(data_yaml: Path, epochs: int, imgsz: int) -> None:
         name="train",
         exist_ok=True,
         verbose=True,
-        patience=10,
-        batch=-1,
+        patience=50,
+        batch=16,
+        val=True,
+        save=True,
+        save_period=-1,
+        optimizer="AdamW",
+        lr0=0.001,
+        lrf=0.01,
+        weight_decay=0.0005,
+        warmup_epochs=3.0,
+        cos_lr=True,
+        label_smoothing=0.0,
+        dropout=0.0,
+        mosaic=1.0,
+        close_mosaic=15,
+        degrees=5.0,
+        translate=0.1,
+        scale=0.4,
+        shear=0.0,
+        perspective=0.0,
+        flipud=0.0,
+        fliplr=0.5,
+        hsv_h=0.015,
+        hsv_s=0.7,
+        hsv_v=0.4,
+        mixup=0.0,
+        copy_paste=0.0,
+        rect=False,
+        multi_scale=False,
     )
 
     train_best = MODEL_DIR / "train" / "weights" / "best.pt"
@@ -172,7 +196,6 @@ def train_model(data_yaml: Path, epochs: int, imgsz: int) -> None:
 
 
 def validate_model() -> None:
-    """Validate that the model file is usable."""
     print()
     print("Validating model...")
 
@@ -194,6 +217,23 @@ def validate_model() -> None:
 
         model = YOLO(str(MODEL_PATH))
         print(f"Model loaded successfully with ultralytics")
+
+        metrics_path = MODEL_DIR / "train" / "results.csv"
+        if metrics_path.exists():
+            import csv
+            with open(metrics_path) as f:
+                rows = list(csv.DictReader(f))
+            if rows:
+                last = rows[-1]
+                map50 = last.get("metrics/mAP50(B)", "N/A")
+                map50_95 = last.get("metrics/mAP50-95(B)", "N/A")
+                precision = last.get("metrics/precision(B)", "N/A")
+                recall = last.get("metrics/recall(B)", "N/A")
+                print()
+                print(f"Final mAP50:     {map50}")
+                print(f"Final mAP50-95:  {map50_95}")
+                print(f"Final Precision: {precision}")
+                print(f"Final Recall:    {recall}")
     except Exception as e:
         print(f"Could not validate with ultralytics: {e}")
         print("The file exists but may not be a valid YOLO model.")

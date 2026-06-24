@@ -1,6 +1,4 @@
-"""
-config.py — Configuration parameters, paths, colors, and slot statuses.
-"""
+""" Configuration parameters, paths, colors, and slot statuses. """
 
 from pathlib import Path
 
@@ -18,7 +16,7 @@ ROBOFLOW_PROJECT = "hotwheels-object-detection"
 ROBOFLOW_VERSION = 10
 MODEL_FORMAT = "yolov8"
 BASE_MODEL = "yolov8s.pt"  
-DEFAULT_EPOCHS = 100       
+DEFAULT_EPOCHS = 150       
 DEFAULT_IMGSZ = 640        
 
 
@@ -53,3 +51,9 @@ COLOR_LOG_WARN = (0, 100, 255)
 STATUS_EMPTY = "empty"
 STATUS_OK = "ok"
 STATUS_BAD = "bad"
+
+
+ALARM_DURATION = 3.0        
+ALARM_FREQUENCY = 1000      
+
+STREAM_PORT = 8001
