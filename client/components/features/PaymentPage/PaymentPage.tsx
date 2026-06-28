@@ -14,6 +14,8 @@ declare global {
     ) => { data: string } | null;
   }
 }
+
+import type { Ticket } from '@/hooks/useTickets';
 import { 
   ClockIcon, 
   CarIcon, 
@@ -105,8 +107,8 @@ export default function PaymentPage() {
   
   const [ticketId, setTicketId] = useState('');
   const [ticketIdInput, setTicketIdInput] = useState('');
-  const [ticketData, setTicketData] = useState<any | null>(null);
-  const [pendingTickets, setPendingTickets] = useState<any[]>([]);
+  const [ticketData, setTicketData] = useState<Ticket | null>(null);
+  const [pendingTickets, setPendingTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paid, setPaid] = useState(false);
@@ -216,8 +218,9 @@ export default function PaymentPage() {
       const data = await res.json();
       setTicketId(idToScan.trim());
       setTicketData(data);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred while scanning.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred while scanning.';
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -254,8 +257,9 @@ export default function PaymentPage() {
       setTransaction({ id: txId, time: new Date().toLocaleString('id-ID') });
       setPaid(true);
       void fetchPendingTickets();
-    } catch (err: any) {
-      setError(err.message || 'An error occurred during payment.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred during payment.';
+      setError(message);
     } finally {
       setLoading(false);
     }

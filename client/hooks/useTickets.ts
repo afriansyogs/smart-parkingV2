@@ -65,8 +65,9 @@ export function useTickets(skip: number, limit: number, search: string, statusFi
 
       const json: PaginatedTicketResponse = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred';
+      setError(message);
     } finally {
       setLoading(false);
     }
