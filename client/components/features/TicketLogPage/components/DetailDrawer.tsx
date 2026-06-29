@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Ticket } from '@/hooks/useTickets';
 import { StatusBadge } from './StatusBadge';
 import { getAuthToken } from '@/utils/auth';
+import { TicketIcon, XIcon, AlertCircleIcon, CheckCircleIcon } from 'lucide-react';
 
 interface DetailDrawerProps {
   ticket: Ticket;
@@ -52,7 +53,7 @@ export function DetailDrawer({ ticket, onClose, onPaymentSuccess }: DetailDrawer
     { label: 'Durasi', value: durationStr },
     { label: 'Total Tagihan', value: priceStr },
     { label: 'Status Pembayaran', value: statusLabel[ticket.status] },
-    { label: 'Operator ID', value: ticket.user_id || 'Sistem AI' },
+    // { label: 'Operator ID', value: ticket.user_id || 'Sistem AI' },
   ];
 
   const handleConfirmPayment = async () => {
@@ -88,50 +89,68 @@ export function DetailDrawer({ ticket, onClose, onPaymentSuccess }: DetailDrawer
   };
 
   return (
-    <div className="bg-white rounded-xl border border-[#E6E8EC] shadow-md p-6 space-y-6">
-      <div className="flex items-center justify-between pb-4 border-b border-[#E6E8EC]">
-        <div>
-          <h3 className="text-lg font-bold text-[#1F2937]">Detail Tiket</h3>
-          <p className="text-xs text-[#6B7280] mt-1 font-mono">{ticket.id}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge status={statusMap[ticket.status]} />
-          <button
-            onClick={onClose}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E6E8EC] bg-white text-[#6B7280] text-xs hover:bg-[#F4F6F8] transition-colors cursor-pointer"
-          >
-            Tutup
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-3 text-sm text-[#991B1B] bg-[#FEE2E2] rounded-lg">
-          {error}
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        {fields.map(({ label, value }) => (
-          <div key={label} className="bg-[#F4F6F8] rounded-lg p-3">
-            <p className="text-xs text-[#6B7280] mb-1 font-medium">{label}</p>
-            <p className="text-sm font-semibold text-[#1F2937] break-all">{value}</p>
+    <>
+      <div className="flex items-center justify-between p-6 border-b border-[#E6E8EC] bg-[#F9FAFB]">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+            <TicketIcon className="h-5 w-5" />
           </div>
-        ))}
-      </div>
-
-      {ticket.status !== 'PAID' && (
-        <div className="flex gap-3 pt-4 border-t border-[#E6E8EC]">
-          <button
-            onClick={handleConfirmPayment}
-            disabled={loading}
-            className="flex-1 bg-[#2563EB] text-white py-3 rounded-lg text-sm font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 cursor-pointer text-center"
-          >
-            {loading ? 'Memproses...' : 'Konfirmasi Pembayaran'}
+          <div>
+            <h3 className="text-xl font-bold text-[#1F2937]">Detail Tiket</h3>
+            <p className="text-xs text-[#6B7280] font-mono mt-0.5">{ticket.id}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <StatusBadge status={statusMap[ticket.status]} />
+          <button onClick={onClose} className="text-[#6B7280] hover:text-[#1F2937] hover:bg-gray-100 p-2 rounded-lg transition-colors cursor-pointer">
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
-      )}
-    </div>
+      </div>
+
+      <div className="p-6">
+        {error && (
+          <div className="mb-5 flex items-center gap-2 rounded-xl bg-[#FEE2E2] p-4 text-sm text-[#991B1B] border border-[#FCA5A5]">
+            <AlertCircleIcon className="h-5 w-5 shrink-0" />
+            <p>{error}</p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-4">
+          {fields.map(({ label, value }) => (
+            <div key={label} className="bg-[#F9FAFB] border border-[#E6E8EC] rounded-xl p-4">
+              <p className="text-xs font-semibold text-[#6B7280] uppercase tracking-wider mb-1.5">{label}</p>
+              <p className="text-sm font-semibold text-[#1F2937] break-all">{value}</p>
+            </div>
+          ))}
+        </div>
+
+        {ticket.status !== 'PAID' && (
+          <div className="flex gap-3 pt-6 mt-6 border-t border-[#E6E8EC]">
+            <button
+              onClick={onClose}
+              className="flex-1 bg-white border border-[#E6E8EC] py-2.5 rounded-xl text-sm font-semibold text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors cursor-pointer text-center shadow-sm"
+            >
+              Tutup
+            </button>
+            <button
+              onClick={handleConfirmPayment}
+              disabled={loading}
+              className="flex-1 bg-[#2563EB] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1D4ED8] hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer text-center flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
+              ) : (
+                <>
+                  <CheckCircleIcon className="h-4 w-4" />
+                  Konfirmasi Pembayaran
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
