@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { setAuthToken } from '@/utils/auth';
 
 export default function LoginPage() {
@@ -52,16 +53,22 @@ export default function LoginPage() {
           <div className="w-full max-w-md mb-8 flex items-center justify-center">
             <img src="parking.png.png" alt="Smart Parking System" className="w-full h-auto rounded-2xl shadow-md object-cover" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Smart Solutions for Urban Mobility</h2>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">Smart Parking with IoT & AI Vision</h2>
           <p className="text-sm text-slate-500 max-w-sm leading-relaxed">
-            Streamline your parking operations with our cutting-edge IoT dashboard. Real-time data, seamless control.
+            Real-time parking monitoring with IoT and AI-powered detection of improper parking.
           </p>
         </div>
 
         <div className="w-full md:w-1/2 p-8 sm:p-12 md:p-16 flex flex-col justify-center">
-          <div className="flex items-center gap-2 mb-8">
-            <div className="bg-blue-600 text-white font-black px-2.5 py-1 rounded text-lg shadow-sm">P</div>
-            <span className="font-bold text-slate-800 text-lg">SmartPark V2</span>
+          <div className="flex items-center gap-1 mb-3">
+            <Image 
+              width={50} 
+              height={50} 
+              src="/cr.png" 
+              alt="SmartPark Logo" 
+              className="shrink-0 transition-transform duration-300 hover:scale-105" 
+            />
+            <span className="font-bold text-slate-800 text-lg">SmartPark</span>
           </div>
 
           <div className="mb-6">
@@ -111,9 +118,6 @@ export default function LoginPage() {
                 />
               </div>
             </div>
-
-           
-
             <button
               type="submit"
               disabled={loading}

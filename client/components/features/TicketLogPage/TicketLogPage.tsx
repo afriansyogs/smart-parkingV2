@@ -5,6 +5,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useTickets } from '@/hooks/useTickets';
 import { useParkingStats } from '@/hooks/useParkingStats';
 import { DetailDrawer } from './components/DetailDrawer';
+import { Pagination } from '@/components/common/Pagination';
 import type { Ticket } from '@/hooks/useTickets';
 import { 
   Banknote, 
@@ -106,53 +107,7 @@ export default function TicketLogsPage() {
     },
   ];
 
-  const renderPagination = () => {
-    const pages = [];
-    let startPage = Math.max(1, currentPage - 2);
-    let endPage = Math.min(totalPages, startPage + 4);
-    
-    if (endPage - startPage < 4) {
-      startPage = Math.max(1, endPage - 4);
-    }
-    
-    if (startPage > 1) {
-      pages.push(
-        <button key="1" onClick={() => handlePageChange(0)} className="h-10 px-3.5 rounded-lg border border-[#E0E4EC] bg-white text-[#374151] hover:bg-[#F4F6F8] font-semibold transition-colors cursor-pointer">1</button>
-      );
-      if (startPage > 2) {
-        pages.push(<span key="dots-start" className="px-1 text-[#6B7280]">...</span>);
-      }
-    }
 
-    for (let i = startPage; i <= endPage; i++) {
-      pages.push(
-        <button
-          key={i}
-          onClick={() => handlePageChange((i - 1) * limit)}
-          className={`h-10 px-3.5 rounded-lg font-semibold cursor-pointer transition-colors ${
-            currentPage === i
-              ? 'bg-[#2563EB] text-white'
-              : 'border border-[#E0E4EC] bg-white text-[#374151] hover:bg-[#F4F6F8]'
-          }`}
-        >
-          {i}
-        </button>
-      );
-    }
-    
-    if (endPage < totalPages) {
-      if (endPage < totalPages - 1) {
-        pages.push(<span key="dots-end" className="px-1 text-[#6B7280]">...</span>);
-      }
-      pages.push(
-        <button key={totalPages} onClick={() => handlePageChange((totalPages - 1) * limit)} className="h-10 px-3.5 rounded-lg border border-[#E0E4EC] bg-white text-[#374151] hover:bg-[#F4F6F8] font-semibold transition-colors cursor-pointer">
-          {totalPages}
-        </button>
-      );
-    }
-
-    return pages;
-  };
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '--';
@@ -173,10 +128,10 @@ export default function TicketLogsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-[#111827]">Parking Logs</h1>
           <p className="mt-2 text-base text-[#4B5563]">Review and manage recent parking activity and transactions.</p>
         </div>
-        <button className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E6E8EC] bg-white px-5 py-2.5 text-sm font-semibold text-[#4B5563] shadow-sm transition-colors hover:bg-[#F4F6F8] cursor-pointer">
+        {/* <button className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E6E8EC] bg-white px-5 py-2.5 text-sm font-semibold text-[#4B5563] shadow-sm transition-colors hover:bg-[#F4F6F8] cursor-pointer">
           <Download className="h-4 w-4" />
           Export CSV
-        </button>
+        </button> */}
       </div>
 
       {/* Stats Cards */}
@@ -221,9 +176,9 @@ export default function TicketLogsPage() {
             onChange={handleStatusChange}
             className="h-12 rounded-lg border border-[#E6E8EC] bg-white px-5 text-sm text-[#1F2937] outline-none shadow-sm cursor-pointer hover:bg-[#F9FAFB] transition-colors"
           >
-            <option value="">Semua Status</option>
-            <option value="PENDING">Pending (Menunggu)</option>
-            <option value="PAID">Paid (Lunas)</option>
+            <option value="">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="PAID">Paid</option>
           </select>
           <div className="flex items-center gap-2">
             <input
@@ -326,34 +281,20 @@ export default function TicketLogsPage() {
             </tbody>
           </table>
         </div>
-
-        {/* pagination */}
-        <div className="flex flex-col gap-4 border-t border-[#E6E8EC] bg-[#F9FAFB] px-8 py-5 text-sm text-[#4B5563] sm:flex-row sm:items-center sm:justify-between">
-          <p>Showing {totalEntries > 0 ? skip + 1 : 0} to {Math.min(skip + limit, totalEntries)} of {totalEntries} entries</p>
-          <div className="flex items-center gap-2">
-            <button 
-              disabled={currentPage === 1 || totalPages === 0}
-              onClick={() => handlePageChange(Math.max(0, skip - limit))}
-              className="h-10 px-3 rounded-lg border border-[#E0E4EC] bg-white text-[#4B5563] disabled:opacity-50 hover:bg-[#F4F6F8] font-medium transition-colors cursor-pointer"
-            >
-              Prev
-            </button>
-            {renderPagination()}
-            <button 
-              disabled={currentPage === totalPages || totalPages === 0}
-              onClick={() => handlePageChange(skip + limit)}
-              className="h-10 px-3 rounded-lg border border-[#E0E4EC] bg-white text-[#4B5563] disabled:opacity-50 hover:bg-[#F4F6F8] font-medium transition-colors cursor-pointer"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <Pagination 
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalEntries={totalEntries}
+          skip={skip}
+          limit={limit}
+          onPageChange={handlePageChange}
+        />
       </article>
 
       {/* Detail Drawer Modal */}
       {selectedTicket && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="relative w-full max-w-2xl bg-white rounded-xl shadow-xl overflow-hidden animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <DetailDrawer
               ticket={selectedTicket}
               onClose={() => setSelectedTicket(null)}

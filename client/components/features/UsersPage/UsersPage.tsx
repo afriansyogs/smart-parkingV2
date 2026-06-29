@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useUsers } from '@/hooks/useUsers';
 import type { User } from '@/hooks/useUsers';
-import { EditIcon, Trash2Icon, EyeIcon, XIcon, PlusIcon } from 'lucide-react';
+import { Pagination } from '@/components/common/Pagination';
+import { EditIcon, Trash2Icon, EyeIcon, XIcon, PlusIcon, UserIcon, MailIcon, LockIcon, AlertCircleIcon, UserPlusIcon, SaveIcon, ShieldIcon, CalendarIcon } from 'lucide-react';
 import { getAuthToken } from '@/utils/auth';
 
 function RoleBadge({ role }: { role: string }) {
@@ -214,25 +215,7 @@ export default function UsersPage() {
     setIsDeleteModalOpen(true);
   };
 
-  const renderPagination = () => {
-    const pages = [];
-    for (let i = 1; i <= totalPages; i++) {
-      pages.push(
-        <button
-          key={i}
-          onClick={() => handlePageChange((i - 1) * limit)}
-          className={`h-12 w-12 rounded-lg font-semibold cursor-pointer ${
-            currentPage === i
-              ? 'bg-[#2563EB] text-white'
-              : 'border border-[#E0E4EC] bg-white text-[#111827] hover:bg-[#F4F6F8]'
-          }`}
-        >
-          {i}
-        </button>
-      );
-    }
-    return pages;
-  };
+
 
   return (
     <section className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8 space-y-8">
@@ -357,226 +340,260 @@ export default function UsersPage() {
           </table>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-[#E0E4EC] bg-[#F7F8FB] px-8 py-5 text-sm text-[#4B5563] sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            Showing {totalEntries > 0 ? skip + 1 : 0} to {Math.min(skip + limit, totalEntries)} of {totalEntries} entries
-          </p>
-          <div className="flex items-center gap-3">
-            <button
-              aria-label="Previous page"
-              disabled={currentPage === 1 || totalPages === 0}
-              onClick={() => handlePageChange(Math.max(0, skip - limit))}
-              className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#E0E4EC] bg-white text-[#4B5563] hover:bg-[#F4F6F8] cursor-pointer disabled:opacity-50 disabled:hover:bg-white"
-            >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-            </button>
-            {renderPagination()}
-            <button
-              aria-label="Next page"
-              disabled={currentPage === totalPages || totalPages === 0}
-              onClick={() => handlePageChange(skip + limit)}
-              className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#E0E4EC] bg-white text-[#4B5563] hover:bg-[#F4F6F8] cursor-pointer disabled:opacity-50 disabled:hover:bg-white"
-            >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <Pagination 
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalEntries={totalEntries}
+          skip={skip}
+          limit={limit}
+          onPageChange={handlePageChange}
+        />
       </article>
 
       {/* Add User Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden p-6 space-y-6 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC]">
-              <h3 className="text-lg font-bold text-[#1F2937]">Add New Staff</h3>
-              <button onClick={() => setIsAddModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] cursor-pointer">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between p-6 border-b border-[#E6E8EC] bg-[#F9FAFB]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                  <UserPlusIcon className="h-5 w-5" />
+                </div>
+                <h3 className="text-xl font-bold text-[#1F2937]">Add New Staff</h3>
+              </div>
+              <button onClick={() => setIsAddModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] hover:bg-gray-100 p-2 rounded-lg transition-colors cursor-pointer">
                 <XIcon className="h-5 w-5" />
               </button>
             </div>
 
-            {addError && (
-              <div className="p-3 text-sm text-[#991B1B] bg-[#FEE2E2] rounded-lg">
-                {addError}
-              </div>
-            )}
+            <div className="p-6">
+              {addError && (
+                <div className="mb-5 flex items-center gap-2 rounded-xl bg-[#FEE2E2] p-4 text-sm text-[#991B1B] border border-[#FCA5A5]">
+                  <AlertCircleIcon className="h-5 w-5 shrink-0" />
+                  <p>{addError}</p>
+                </div>
+              )}
 
-            <form onSubmit={handleAddUserSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wide mb-1">
-                  Username
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={addUsername}
-                  onChange={(e) => setAddUsername(e.target.value)}
-                  className="w-full h-11 px-4 border border-[#E0E4EC] rounded-lg text-sm text-[#111827] outline-none focus:border-[#2563EB]"
-                  placeholder="e.g. jondoe"
-                />
-              </div>
+              <form onSubmit={handleAddUserSubmit} className="space-y-5">
+                <div>
+                  <label className="block text-sm font-semibold text-[#374151] mb-1.5">Username</label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                      <UserIcon className="h-5 w-5 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={addUsername}
+                      onChange={(e) => setAddUsername(e.target.value)}
+                      className="w-full h-12 pl-11 pr-4 bg-[#F9FAFB] border border-[#E0E4EC] rounded-xl text-sm text-[#111827] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition-all"
+                      placeholder="e.g. jondoe"
+                    />
+                  </div>
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wide mb-1">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={addEmail}
-                  onChange={(e) => setAddEmail(e.target.value)}
-                  className="w-full h-11 px-4 border border-[#E0E4EC] rounded-lg text-sm text-[#111827] outline-none focus:border-[#2563EB]"
-                  placeholder="e.g. jondoe@example.com"
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-semibold text-[#374151] mb-1.5">Email Address</label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                      <MailIcon className="h-5 w-5 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      type="email"
+                      required
+                      value={addEmail}
+                      onChange={(e) => setAddEmail(e.target.value)}
+                      className="w-full h-12 pl-11 pr-4 bg-[#F9FAFB] border border-[#E0E4EC] rounded-xl text-sm text-[#111827] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition-all"
+                      placeholder="e.g. jondoe@example.com"
+                    />
+                  </div>
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wide mb-1">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={addPassword}
-                  onChange={(e) => setAddPassword(e.target.value)}
-                  className="w-full h-11 px-4 border border-[#E0E4EC] rounded-lg text-sm text-[#111827] outline-none focus:border-[#2563EB]"
-                  placeholder="Minimum 6 characters"
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-semibold text-[#374151] mb-1.5">Password</label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                      <LockIcon className="h-5 w-5 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      type="password"
+                      required
+                      value={addPassword}
+                      onChange={(e) => setAddPassword(e.target.value)}
+                      className="w-full h-12 pl-11 pr-4 bg-[#F9FAFB] border border-[#E0E4EC] rounded-xl text-sm text-[#111827] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition-all"
+                      placeholder="Minimum 6 characters"
+                    />
+                  </div>
+                </div>
 
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="flex-1 bg-white border border-[#E6E8EC] py-3 rounded-lg text-sm font-semibold text-[#4B5563] hover:bg-[#F4F6F8] transition-colors cursor-pointer text-center"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={addLoading}
-                  className="flex-1 bg-[#2563EB] text-white py-3 rounded-lg text-sm font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 cursor-pointer text-center"
-                >
-                  {addLoading ? 'Saving...' : 'Add Staff'}
-                </button>
-              </div>
-            </form>
+                <div className="flex gap-3 pt-4 border-t border-[#E6E8EC]">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddModalOpen(false)}
+                    className="flex-1 bg-white border border-[#E6E8EC] py-2.5 rounded-xl text-sm font-semibold text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors cursor-pointer text-center shadow-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={addLoading}
+                    className="flex-1 bg-[#2563EB] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1D4ED8] hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer text-center flex items-center justify-center gap-2"
+                  >
+                    {addLoading ? (
+                      <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
+                    ) : (
+                      <>
+                        <SaveIcon className="h-4 w-4" />
+                        Save Staff
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* Edit User Modal */}
       {isEditModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden p-6 space-y-6 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC]">
-              <h3 className="text-lg font-bold text-[#1F2937]">Edit Staff</h3>
-              <button onClick={() => setIsEditModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] cursor-pointer">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between p-6 border-b border-[#E6E8EC] bg-[#F9FAFB]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                  <EditIcon className="h-5 w-5" />
+                </div>
+                <h3 className="text-xl font-bold text-[#1F2937]">Edit Staff</h3>
+              </div>
+              <button onClick={() => setIsEditModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] hover:bg-gray-100 p-2 rounded-lg transition-colors cursor-pointer">
                 <XIcon className="h-5 w-5" />
               </button>
             </div>
 
-            {editError && (
-              <div className="p-3 text-sm text-[#991B1B] bg-[#FEE2E2] rounded-lg">
-                {editError}
-              </div>
-            )}
+            <div className="p-6">
+              {editError && (
+                <div className="mb-5 flex items-center gap-2 rounded-xl bg-[#FEE2E2] p-4 text-sm text-[#991B1B] border border-[#FCA5A5]">
+                  <AlertCircleIcon className="h-5 w-5 shrink-0" />
+                  <p>{editError}</p>
+                </div>
+              )}
 
-            <form onSubmit={handleEditUserSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wide mb-1">
-                  Username
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editUsername}
-                  onChange={(e) => setEditUsername(e.target.value)}
-                  className="w-full h-11 px-4 border border-[#E0E4EC] rounded-lg text-sm text-[#111827] outline-none focus:border-[#2563EB]"
-                />
-              </div>
+              <form onSubmit={handleEditUserSubmit} className="space-y-5">
+                <div>
+                  <label className="block text-sm font-semibold text-[#374151] mb-1.5">Username</label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                      <UserIcon className="h-5 w-5 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={editUsername}
+                      onChange={(e) => setEditUsername(e.target.value)}
+                      className="w-full h-12 pl-11 pr-4 bg-[#F9FAFB] border border-[#E0E4EC] rounded-xl text-sm text-[#111827] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition-all"
+                    />
+                  </div>
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wide mb-1">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full h-11 px-4 border border-[#E0E4EC] rounded-lg text-sm text-[#111827] outline-none focus:border-[#2563EB]"
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-semibold text-[#374151] mb-1.5">Email Address</label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                      <MailIcon className="h-5 w-5 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      type="email"
+                      required
+                      value={editEmail}
+                      onChange={(e) => setEditEmail(e.target.value)}
+                      className="w-full h-12 pl-11 pr-4 bg-[#F9FAFB] border border-[#E0E4EC] rounded-xl text-sm text-[#111827] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition-all"
+                    />
+                  </div>
+                </div>
 
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="flex-1 bg-white border border-[#E6E8EC] py-3 rounded-lg text-sm font-semibold text-[#4B5563] hover:bg-[#F4F6F8] transition-colors cursor-pointer text-center"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={editLoading}
-                  className="flex-1 bg-[#2563EB] text-white py-3 rounded-lg text-sm font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 cursor-pointer text-center"
-                >
-                  {editLoading ? 'Saving...' : 'Update Staff'}
-                </button>
-              </div>
-            </form>
+                <div className="flex gap-3 pt-4 border-t border-[#E6E8EC]">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(false)}
+                    className="flex-1 bg-white border border-[#E6E8EC] py-2.5 rounded-xl text-sm font-semibold text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors cursor-pointer text-center shadow-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={editLoading}
+                    className="flex-1 bg-[#2563EB] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1D4ED8] hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer text-center flex items-center justify-center gap-2"
+                  >
+                    {editLoading ? (
+                      <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
+                    ) : (
+                      <>
+                        <SaveIcon className="h-4 w-4" />
+                        Update Staff
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* View User Modal */}
       {isViewModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden p-6 space-y-6 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC]">
-              <h3 className="text-lg font-bold text-[#1F2937]">User Profile Details</h3>
-              <button onClick={() => setIsViewModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] cursor-pointer">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between p-6 border-b border-[#E6E8EC] bg-[#F9FAFB]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                  <UserIcon className="h-5 w-5" />
+                </div>
+                <h3 className="text-xl font-bold text-[#1F2937]">Profile Details</h3>
+              </div>
+              <button onClick={() => setIsViewModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] hover:bg-gray-100 p-2 rounded-lg transition-colors cursor-pointer">
                 <XIcon className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-4">
-              <div className="flex justify-center pb-3">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full text-lg font-bold bg-[#E8F0FE] text-[#1D4ED8] border-2 border-[#D6E0F2]">
+            <div className="p-6 space-y-6">
+              <div className="flex flex-col items-center justify-center">
+                <span className="flex h-20 w-20 items-center justify-center rounded-full text-2xl font-bold bg-[#E8F0FE] text-[#1D4ED8] border-4 border-[#D6E0F2] shadow-sm">
                   {getInitials(selectedUser.username)}
                 </span>
-              </div>
-
-              <div className="bg-[#F4F6F8] rounded-xl p-4 divide-y divide-[#E6E8EC] space-y-3">
-                <div className="flex justify-between items-center text-sm pt-2 first:pt-0">
-                  <span className="text-[#6B7280]">User ID</span>
-                  <span className="font-mono text-xs text-[#1F2937] max-w-[200px] truncate">{selectedUser.id}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm pt-3">
-                  <span className="text-[#6B7280]">Username</span>
-                  <span className="font-semibold text-[#1F2937]">{selectedUser.username}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm pt-3">
-                  <span className="text-[#6B7280]">Email</span>
-                  <span className="font-semibold text-[#1F2937]">{selectedUser.email}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm pt-3">
-                  <span className="text-[#6B7280]">Role</span>
+                <h4 className="mt-4 text-xl font-bold text-[#1F2937]">{selectedUser.username}</h4>
+                <p className="text-sm text-[#6B7280]">{selectedUser.email}</p>
+                <div className="mt-3">
                   <RoleBadge role={selectedUser.role} />
                 </div>
-                <div className="flex justify-between items-center text-sm pt-3">
-                  <span className="text-[#6B7280]">Joined Date</span>
-                  <span className="font-semibold text-[#1F2937]">
-                    {new Date(selectedUser.created_at).toLocaleDateString('id-ID', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
-                  </span>
+              </div>
+
+              <div className="bg-[#F9FAFB] border border-[#E6E8EC] rounded-xl p-5 space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white border border-[#E6E8EC] text-[#6B7280]">
+                    <ShieldIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[#6B7280] uppercase tracking-wider">User ID</p>
+                    <p className="font-mono text-sm font-medium text-[#1F2937] mt-0.5">{selectedUser.id}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white border border-[#E6E8EC] text-[#6B7280]">
+                    <CalendarIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[#6B7280] uppercase tracking-wider">Joined Date</p>
+                    <p className="text-sm font-medium text-[#1F2937] mt-0.5">
+                      {new Date(selectedUser.created_at).toLocaleDateString('id-ID', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })}
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -584,7 +601,7 @@ export default function UsersPage() {
                 <button
                   type="button"
                   onClick={() => setIsViewModalOpen(false)}
-                  className="w-full bg-[#2563EB] text-white py-3 rounded-lg text-sm font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer text-center"
+                  className="w-full bg-[#2563EB] text-white py-3 rounded-xl text-sm font-semibold hover:bg-[#1D4ED8] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer text-center"
                 >
                   Close Profile
                 </button>
@@ -596,46 +613,64 @@ export default function UsersPage() {
 
       {/* Delete User Modal */}
       {isDeleteModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden p-6 space-y-6 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC]">
-              <h3 className="text-lg font-bold text-[#991B1B]">Confirm Deletion</h3>
-              <button onClick={() => setIsDeleteModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] cursor-pointer">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between p-6 border-b border-[#E6E8EC] bg-[#FEF2F2]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                  <Trash2Icon className="h-5 w-5" />
+                </div>
+                <h3 className="text-xl font-bold text-[#991B1B]">Confirm Deletion</h3>
+              </div>
+              <button onClick={() => setIsDeleteModalOpen(false)} className="text-[#6B7280] hover:text-[#1F2937] hover:bg-gray-100 p-2 rounded-lg transition-colors cursor-pointer">
                 <XIcon className="h-5 w-5" />
               </button>
             </div>
 
-            {deleteError && (
-              <div className="p-3 text-sm text-[#991B1B] bg-[#FEE2E2] rounded-lg">
-                {deleteError}
+            <div className="p-6">
+              {deleteError && (
+                <div className="mb-5 flex items-center gap-2 rounded-xl bg-[#FEE2E2] p-4 text-sm text-[#991B1B] border border-[#FCA5A5]">
+                  <AlertCircleIcon className="h-5 w-5 shrink-0" />
+                  <p>{deleteError}</p>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                <p className="text-[#374151] leading-relaxed">
+                  Apakah Anda yakin ingin menghapus akun staff <strong className="text-[#111827]">{selectedUser.username}</strong> ({selectedUser.email})?
+                </p>
+                <div className="flex gap-3 bg-[#FEF2F2] p-4 rounded-xl border border-[#FCA5A5]">
+                  <AlertCircleIcon className="h-5 w-5 text-[#EF4444] shrink-0 mt-0.5" />
+                  <p className="text-sm text-[#991B1B] font-medium leading-relaxed">
+                    Tindakan ini permanen dan tidak dapat dibatalkan. Seluruh riwayat transaksi yang terkait dengan operator ini akan tetap tercatat di sistem sebagai referensi log.
+                  </p>
+                </div>
               </div>
-            )}
 
-            <div className="space-y-3">
-              <p className="text-sm text-[#374151]">
-                Apakah Anda yakin ingin menghapus akun staff <strong>{selectedUser.username}</strong> ({selectedUser.email})?
-              </p>
-              <p className="text-xs text-[#991B1B] bg-[#FEE2E2] p-3.5 rounded-lg border border-[#FCA5A5] font-medium leading-relaxed">
-                Tindakan ini permanen dan tidak dapat dibatalkan. Seluruh riwayat transaksi yang terkait dengan operator ini akan tetap tercatat di sistem sebagai referensi log.
-              </p>
-            </div>
-
-            <div className="flex gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsDeleteModalOpen(false)}
-                className="flex-1 bg-white border border-[#E6E8EC] py-3 rounded-lg text-sm font-semibold text-[#4B5563] hover:bg-[#F4F6F8] transition-colors cursor-pointer text-center"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteUserSubmit}
-                disabled={deleteLoading}
-                className="flex-1 bg-[#EF4444] text-white py-3 rounded-lg text-sm font-semibold hover:bg-[#DC2626] transition-colors disabled:opacity-50 cursor-pointer text-center"
-              >
-                {deleteLoading ? 'Menghapus...' : 'Hapus Staff'}
-              </button>
+              <div className="flex gap-3 pt-6">
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteModalOpen(false)}
+                  className="flex-1 bg-white border border-[#E6E8EC] py-2.5 rounded-xl text-sm font-semibold text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors cursor-pointer text-center shadow-sm"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteUserSubmit}
+                  disabled={deleteLoading}
+                  className="flex-1 bg-[#EF4444] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#DC2626] hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer text-center flex items-center justify-center gap-2"
+                >
+                  {deleteLoading ? (
+                    <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
+                  ) : (
+                    <>
+                      <Trash2Icon className="h-4 w-4" />
+                      Hapus Staff
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
