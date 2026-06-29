@@ -176,9 +176,9 @@ export default function TicketLogsPage() {
             onChange={handleStatusChange}
             className="h-12 rounded-lg border border-[#E6E8EC] bg-white px-5 text-sm text-[#1F2937] outline-none shadow-sm cursor-pointer hover:bg-[#F9FAFB] transition-colors"
           >
-            <option value="">All Status</option>
-            <option value="PENDING">Pending</option>
-            <option value="PAID">Paid</option>
+            <option value="">Semua Status</option>
+            <option value="PENDING">Pending (Menunggu)</option>
+            <option value="PAID">Paid (Lunas)</option>
           </select>
           <div className="flex items-center gap-2">
             <input
